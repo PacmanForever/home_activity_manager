@@ -1,9 +1,8 @@
 # Home Activity Manager
 
-[![HACS](https://img.shields.io/badge/HACS-Custom-orange.svg)](https://www.hacs.xyz/)
 [![Version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FPacmanForever%2Fhome_activity_manager%2Fmain%2Fcustom_components%2Fhome_activity_manager%2Fmanifest.json&query=%24.version&prefix=v&label=version)](https://github.com/PacmanForever/home_activity_manager/releases)
-[![Unit Tests](https://github.com/PacmanForever/home_activity_manager/actions/workflows/tests.yml/badge.svg?branch=main&job=unit)](https://github.com/PacmanForever/home_activity_manager/actions/workflows/tests.yml)
-[![Component Tests](https://github.com/PacmanForever/home_activity_manager/actions/workflows/tests.yml/badge.svg?branch=main&job=component)](https://github.com/PacmanForever/home_activity_manager/actions/workflows/tests.yml)
+[![Unit Tests](https://github.com/PacmanForever/home_activity_manager/actions/workflows/tests.yml/badge.svg?branch=main&job=unit&label=Unit%20Tests)](https://github.com/PacmanForever/home_activity_manager/actions/workflows/tests.yml)
+[![Component Tests](https://github.com/PacmanForever/home_activity_manager/actions/workflows/tests.yml/badge.svg?branch=main&job=component&label=Component%20Tests)](https://github.com/PacmanForever/home_activity_manager/actions/workflows/tests.yml)
 [![HACS Validation Tests](https://github.com/PacmanForever/home_activity_manager/actions/workflows/hacs.yml/badge.svg?branch=main)](https://github.com/PacmanForever/home_activity_manager/actions/workflows/hacs.yml)
 [![HA Validation Tests](https://github.com/PacmanForever/home_activity_manager/actions/workflows/hassfest.yml/badge.svg?branch=main)](https://github.com/PacmanForever/home_activity_manager/actions/workflows/hassfest.yml)
 [![License](https://img.shields.io/github/license/PacmanForever/home_activity_manager?label=GPLv3)](LICENSE)
@@ -13,13 +12,13 @@
 
 **Turn a non-smart appliance into a Home Assistant device.** Home Activity Manager groups its existing entities, such as a smart plug's power sensor and a door contact, under one dedicated device in Home Assistant. The appliance stays physically unchanged, while its activity, controls, reminders, and alarms are managed together. No cloud service, credentials, external helpers, or automations are needed. Its extensible profiles cover climate control, large appliances (laundry and refrigeration), animal care, deliveries, electronics, openings, and sun protection.
 
-**Last updated:** 2026-11-23
+**Last updated:** 2026-11-29
 
 ## Installation
 
-### Marketplace (formerly HACS)
+### Home Assistant Marketplace
 
-This integration is not listed in the Marketplace yet. Add it as a custom repository:
+This integration is not listed in the Marketplace yet. Until it is approved for the catalog, add it as a custom repository:
 
 1. In Home Assistant 2026.11 or newer, go to **Settings** > **Marketplace**.
 2. Select **Add from link**, enter `https://github.com/PacmanForever/home_activity_manager`, and select **Add**. If prompted, choose **Integration**.
@@ -243,7 +242,7 @@ Each device-type-and-mode profile uses its own sensor, parameter and action fiel
 
 Where a profile exposes total energy, a cumulative energy sensor can be selected independently of the activity source. Its total is displayed in kWh and is never changed by this integration. The output is named **Energy consumed**, whether it uses an external cumulative sensor or a total calculated from power readings. HAM always wraps a selected power source as **Current Power**, without a `(HAM Proxy)` suffix. The original source remains intact and keeps its existing external association, if any; only a legacy direct association to the HAM appliance is released. If no external sensor is selected, profiles with a total-energy output calculate a persistent total from power readings. The **Reset “Energy consumed”** button appears when power and a total-energy output are both available. It resets the integration's displayed energy total to zero without writing to the external sensor; when an external sensor is selected, its current reading becomes the reset baseline and later increases are shown as consumption since reset. The calculated total is maintained separately, so switching energy sources can change the displayed total; an unavailable external sensor does not fall back to the calculated total.
 
-Power-cycle defaults are 4 W for 15 seconds to start and 1 W for 60 seconds to finish. Durations are stored in seconds, selected with native duration controls, and limited to 24 hours. An auxiliary switch controls the managed device's power but does not override its selected activity source. In power-based profiles, the power sensor determines when activity ends; in the switch-based refrigerator profile, the switch itself determines activity. Laundry pending-unload reminders and refrigerator door alarms run once, then repeat up to the configured number of additional repetitions. The switch-off alarm is available only in profiles that declare it; refrigerator switches do not trigger alarms.
+Power-cycle defaults are 4 W for 15 seconds to start and 1 W for 60 seconds to finish. Power thresholds must be between 0 and 20,000 W, with the start threshold higher than the finish threshold. Durations are stored in seconds, selected with native duration controls, and limited to 24 hours. An auxiliary switch controls the managed device's power but does not override its selected activity source. In power-based profiles, the power sensor determines when activity ends; in the switch-based refrigerator profile, the switch itself determines activity. Laundry pending-unload reminders and supported alarms run once, then repeat up to the configured number of additional repetitions, capped at 100. The switch-off alarm is available only in profiles that declare it; refrigerator switches do not trigger alarms.
 
 ## Entities and automations
 

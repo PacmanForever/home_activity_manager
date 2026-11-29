@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+## v0.9.73 - 2026-11-29
+
+### Changed
+
+- Limit configurable power thresholds to 0–20,000 W and repeat counts to 0–100.
+- Use the current Home Assistant Marketplace name in installation documentation while retaining legacy HACS instructions for older Home Assistant versions.
+
+### Tests
+
+- Verify selector limits and reject values beyond the configured thresholds.
+
 ## v0.9.72 - 2026-11-23
 
 ### Changed

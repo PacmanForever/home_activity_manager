@@ -87,6 +87,8 @@ from custom_components.home_activity_manager.const import (
     DEFAULT_PENDING_DELAY_SECONDS,
     DEFAULT_PENDING_INTERVAL_SECONDS,
     DEFAULT_PENDING_REPEATS,
+    MAX_POWER_THRESHOLD_W,
+    MAX_REPEAT_COUNT,
 )
 
 
@@ -922,6 +924,16 @@ class ConfigFlowSchemaTests(unittest.TestCase):
                 {**valid, CONF_PLUG_OFF_REPEAT_COUNT: -1}, profile
             )
         )
+        self.assertTrue(
+            _validate_plug_off_alarm_settings(
+                {**valid, CONF_PLUG_OFF_REPEAT_COUNT: MAX_REPEAT_COUNT}, profile
+            )
+        )
+        self.assertFalse(
+            _validate_plug_off_alarm_settings(
+                {**valid, CONF_PLUG_OFF_REPEAT_COUNT: MAX_REPEAT_COUNT + 1}, profile
+            )
+        )
         self.assertTrue(_validate_plug_off_alarm_settings({}, profile))
 
     def test_sensor_selectors_filter_by_domain_and_device_class(self) -> None:
@@ -992,6 +1004,26 @@ class ConfigFlowSchemaTests(unittest.TestCase):
                     CONF_COMPRESSOR_INACTIVE_DELAY_SECONDS: 3600,
                     CONF_ALARM_REPEAT_INTERVAL_SECONDS: 900,
                     CONF_ALARM_REPEAT_COUNT: 3,
+                }
+            )
+        )
+        self.assertTrue(
+            _validate_alarm_settings(
+                {
+                    CONF_DOOR_OPEN_DELAY_SECONDS: 120,
+                    CONF_COMPRESSOR_INACTIVE_DELAY_SECONDS: 3600,
+                    CONF_ALARM_REPEAT_INTERVAL_SECONDS: 900,
+                    CONF_ALARM_REPEAT_COUNT: MAX_REPEAT_COUNT,
+                }
+            )
+        )
+        self.assertFalse(
+            _validate_alarm_settings(
+                {
+                    CONF_DOOR_OPEN_DELAY_SECONDS: 120,
+                    CONF_COMPRESSOR_INACTIVE_DELAY_SECONDS: 3600,
+                    CONF_ALARM_REPEAT_INTERVAL_SECONDS: 900,
+                    CONF_ALARM_REPEAT_COUNT: MAX_REPEAT_COUNT + 1,
                 }
             )
         )
@@ -1185,6 +1217,65 @@ class ConfigFlowSchemaTests(unittest.TestCase):
                 }
             )
         )
+        self.assertTrue(
+            _validate_thresholds(
+                {
+                    **values,
+                    "start_power_w": MAX_POWER_THRESHOLD_W,
+                    "finish_power_w": MAX_POWER_THRESHOLD_W - 1,
+                }
+            )
+        )
+        self.assertFalse(
+            _validate_thresholds(
+                {
+                    **values,
+                    "start_power_w": MAX_POWER_THRESHOLD_W + 1,
+                    "finish_power_w": MAX_POWER_THRESHOLD_W - 1,
+                }
+            )
+        )
+        self.assertFalse(
+            _validate_thresholds(
+                {
+                    **values,
+                    "start_power_w": MAX_POWER_THRESHOLD_W,
+                    "finish_power_w": MAX_POWER_THRESHOLD_W + 1,
+                }
+            )
+        )
+
+    def test_numeric_selectors_expose_configured_limits(self) -> None:
+        washer = get_appliance_profile("washer")
+        power_schema = _threshold_schema({}, washer)
+        pending_schema = _threshold_schema(
+            {
+                CONF_DOOR_ENTITY: "binary_sensor.washer_door",
+                CONF_PLUG_ENTITY: "switch.washer",
+            },
+            washer,
+        )
+        alarm_schema = _threshold_schema(
+            {}, get_appliance_profile("refrigerator")
+        )
+
+        selectors = {
+            marker.schema: value
+            for schema in (power_schema, pending_schema, alarm_schema)
+            for marker, value in schema.schema.items()
+        }
+        for field in ("start_power_w", "finish_power_w"):
+            self.assertEqual(selectors[field].config["min"], 0)
+            self.assertEqual(
+                selectors[field].config["max"], MAX_POWER_THRESHOLD_W
+            )
+        for field in (
+            CONF_PENDING_REPEATS,
+            CONF_PLUG_OFF_REPEAT_COUNT,
+            CONF_ALARM_REPEAT_COUNT,
+        ):
+            self.assertEqual(selectors[field].config["min"], 0)
+            self.assertEqual(selectors[field].config["max"], MAX_REPEAT_COUNT)
 
     def test_pending_fields_are_only_shown_with_door_sensor(self) -> None:
         profile = get_appliance_profile("washer")
@@ -1221,6 +1312,24 @@ class ConfigFlowSchemaTests(unittest.TestCase):
                     CONF_PENDING_DELAY_SECONDS: 900,
                     CONF_PENDING_INTERVAL_SECONDS: 900,
                     CONF_PENDING_REPEATS: 3,
+                }
+            )
+        )
+        self.assertTrue(
+            _validate_pending(
+                {
+                    CONF_PENDING_DELAY_SECONDS: 900,
+                    CONF_PENDING_INTERVAL_SECONDS: 900,
+                    CONF_PENDING_REPEATS: MAX_REPEAT_COUNT,
+                }
+            )
+        )
+        self.assertFalse(
+            _validate_pending(
+                {
+                    CONF_PENDING_DELAY_SECONDS: 900,
+                    CONF_PENDING_INTERVAL_SECONDS: 900,
+                    CONF_PENDING_REPEATS: MAX_REPEAT_COUNT + 1,
                 }
             )
         )

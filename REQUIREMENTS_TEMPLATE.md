@@ -163,7 +163,9 @@ Tots els paràmetres de durada configurables s'expressen en segons. Els valors s
 | Histèresi de finalització | 60 | s | Temps durant el qual la potència s'ha de mantenir per sota del llindar de finalització. |
 | Temps màxim de funcionament | buit | s | Opcional; buit desactiva l'avís de temps màxim. |
 
-La configuració ha d'evitar canvis d'estat repetits per oscil·lacions breus de potència. Un cop iniciat un cicle, lectures entre els llindars d'inici i finalització no l'han de marcar com acabat. La validació ha d'impedir una configuració incoherent en què el llindar de finalització sigui igual o superior al d'inici.
+La configuració ha d'evitar canvis d'estat repetits per oscil·lacions breus de potència. Un cop iniciat un cicle, lectures entre els llindars d'inici i finalització no l'han de marcar com acabat. La validació ha d'impedir una configuració incoherent en què el llindar de finalització sigui igual o superior al d'inici. Els dos llindars han d'estar entre 0 i 20.000 W.
+
+Totes les histèresis, durades màximes, retards i intervals configurables han d'estar entre 0 i 86.400 segons. El temps màxim de funcionament, els retards i els intervals obligatoris han de ser superiors a zero; els camps opcionals buits continuen desactivats.
 
 Cada dispositiu pot tenir un **temps màxim de funcionament** configurable en segons. Si no s'especifica cap valor, aquesta protecció queda desactivada. El temps es compta des de l'inici confirmat del cicle. En superar-lo, la integració ha d'executar una sola vegada les accions de temps màxim configurades per a aquell cicle, si n'hi ha. La superació del límit no ha de marcar per si sola el cicle com a acabat ni apagar automàticament l'interruptor; qualsevol apagada s'ha de configurar explícitament com una acció.
 
@@ -184,7 +186,7 @@ Els tipus s'han de definir en un registre de perfils extensible. Cada perfil dec
 - **Bústia amb moviment** (`mailbox_motion`): el moviment interior detecta l'arribada de correu. La porta principal, opcional, és independent del sensor d'arribada i neteja l'estat pendent quan s'obre.
 - **Bústia amb portella** (`mailbox_slot`): un sensor de contacte/obertura de la portella d'entrada detecta l'arribada de correu. La porta principal, opcional, és independent d'aquest sensor i neteja l'estat pendent quan s'obre.
 - En tots dos perfils de bústia, una arribada posa «pendent de recollir» a `on`, reinicia el recompte i activa les accions d'arribada. Els recordatoris configurats només s'inicien quan hi ha una porta principal configurada i consta tancada; si el correu arriba amb la porta oberta, es programen quan aquesta es tanca. Sense aquesta porta, el botó manual neteja l'estat pendent. El sensor d'arribada no s'interpreta com un inici o final de cicle.
-- **Alarma de porta de nevera**: retard per defecte de 120 s; després de l'avís inicial es repeteix cada 900 s fins a 3 repeticions addicionals. Tancar la porta rearma l'alarma.
+- **Alarma de porta de nevera**: retard per defecte de 120 s; després de l'avís inicial es repeteix cada 900 s fins a 3 repeticions addicionals. Els comptadors de repeticions de totes les alarmes són enters de 0 a 100. Tancar la porta rearma l'alarma.
 - Els temporitzadors i recomptes d'alarmes es persisteixen i es restauren sense ràfegues després d'un reinici. Una transició `unknown`/`unavailable` no es considera resolució ni genera una alarma falsa.
 
 ### 4.5 Accions
@@ -195,14 +197,14 @@ Les accions configurables al nivell d'agrupació són la unió ordenada dels gru
 
 Quan es produeix un hook per a un appliance, s'executen primer les accions compartides del grup i després les accions locals d'aquell appliance. Les accions compartides s'executen per cada appliance i el seu propi esdeveniment, no una única vegada coordinada per a tot el grup. Una llista local buida no desactiva les accions globals. Les opcions globals s'han de conservar en editar o eliminar un dispositiu membre mentre l'entrada de grup continuï existint.
 
-Les accions compartides no defineixen un calendari ni un recompte de repeticions globals. Cada hook es desencadena segons la font d'activitat pròpia del dispositiu i els paràmetres aplicables. Quan un hook depèn de temporitzadors o recomptes, cada dispositiu aporta els seus: les accions de temps màxim només s'activen si aquell dispositiu té un temps màxim configurat; els recordatoris pendents fan servir el seu retard, interval i màxim de repeticions; les alarmes de porta i compressor fan servir els retards, intervals i límits propis del dispositiu; l'alarma d'interruptor s'activa immediatament i fa servir el seu interval i límit de repeticions. Aquests valors es configuren als paràmetres del dispositiu, no a les opcions d'accions de l'agrupació. El recompte indica repeticions addicionals després de l'execució inicial: amb 3 repeticions addicionals es permeten fins a 4 execucions totals per dispositiu. La UI i el README han d'explicar aquest comportament per als hooks corresponents.
+Les accions compartides no defineixen un calendari ni un recompte de repeticions globals. Cada hook es desencadena segons la font d'activitat pròpia del dispositiu i els paràmetres aplicables. Quan un hook depèn de temporitzadors o recomptes, cada dispositiu aporta els seus: les accions de temps màxim només s'activen si aquell dispositiu té un temps màxim configurat; els recordatoris pendents fan servir el seu retard, interval i màxim de repeticions; les alarmes de porta i compressor fan servir els retards, intervals i límits propis del dispositiu; l'alarma d'interruptor s'activa immediatament i fa servir el seu interval i límit de repeticions. Aquests valors es configuren als paràmetres del dispositiu, no a les opcions d'accions de l'agrupació. El recompte indica repeticions addicionals després de l'execució inicial i ha de ser un enter de 0 a 100; amb 3 repeticions addicionals es permeten fins a 4 execucions totals per dispositiu. La UI i el README han d'explicar aquest comportament per als hooks corresponents.
 
 Les plantilles de les accions compartides reben `ham_device_name`, el nom del dispositiu gestionat, `ham_device_area_name`, la seva àrea assignada o `None` si no n'hi ha, i `ham_source_class`, la classe configurada de l'aparell traduïda a l'idioma de Home Assistant. Aquests valors descriuen l'aparell de l'acció, no l'entitat que l'ha desencadenada. Quan una entitat d'entrada configurada provoca l'acció, `ham_source_entity_id` conté l'ID d'aquesta entitat original, no el del wrapper de la integració. Les accions iniciades per temporitzador reben `ham_source_class`, però no defineixen `ham_source_entity_id`. Per exemple, `{{ ham_device_area_name or ham_device_name }}` mostra l'àrea i, si no n'hi ha, el nom del dispositiu; `{{ ham_source_entity_id | default('temporitzador', true) }}` mostra l'entitat d'origen o «temporitzador». Els noms anteriors `ham_appliance_name` i `ham_area_name` continuen disponibles com a àlies. Aquestes variables s'han de passar a cada execució, diferenciades per appliance.
 
 - **Accions en finalitzar l'activitat**: s'executen quan la font de detecció confirma que l'activitat s'ha aturat. En neveres per potència, això correspon a l'aturada del compressor; en neveres per interruptor, a passar l’interruptor a `off`.
 - **Accions en iniciar l'activitat**: s'executen quan la font de detecció confirma que l'activitat ha començat. En neveres per potència, això correspon a l'inici del compressor; en neveres per interruptor, a passar l’interruptor a `on`. Exemples: enviar una notificació, anunciar un missatge de veu o iniciar un temporitzador.
 - **Accions en superar el temps màxim**: s'executen una sola vegada quan un cicle actiu supera el temps màxim configurat. Exemple: enviar una notificació. Aquest grup és independent de les accions de finalització.
-- **Accions mentre està pendent de buidar**: grup opcional disponible quan s'ha configurat un sensor de porta. En finalitzar el cicle, si «pendent de buidar» continua `on`, s'espera l'interval configurat abans de la primera execució. Després es repeteixen cada X segons mentre la porta continuï tancada i no s'hagi assolit el màxim; cada interval de repetició es compta des que acaba l'execució anterior. L'interval X ha de ser un nombre enter positiu i el nombre màxim de repeticions un enter no negatiu; els valors per defecte són 900 segons (15 minuts) i 3 repeticions. El límit compta només les execucions posteriors a la inicial; amb 3 repeticions, hi ha com a màxim 4 execucions en total. En obrir-se la porta, l'estat es neteja i les accions pendents es cancel·len immediatament. En assolir el màxim, les repeticions s'aturen encara que la porta continuï tancada i «pendent de buidar» es manté `on` fins que s'obri.
+- **Accions mentre està pendent de buidar**: grup opcional disponible quan s'ha configurat un sensor de porta. En finalitzar el cicle, si «pendent de buidar» continua `on`, s'espera l'interval configurat abans de la primera execució. Després es repeteixen cada X segons mentre la porta continuï tancada i no s'hagi assolit el màxim; cada interval de repetició es compta des que acaba l'execució anterior. L'interval X ha de ser un nombre enter positiu i el nombre màxim de repeticions un enter entre 0 i 100; els valors per defecte són 900 segons (15 minuts) i 3 repeticions. El límit compta només les execucions posteriors a la inicial; amb 3 repeticions, hi ha com a màxim 4 execucions en total. En obrir-se la porta, l'estat es neteja i les accions pendents es cancel·len immediatament. En assolir el màxim, les repeticions s'aturen encara que la porta continuï tancada i «pendent de buidar» es manté `on` fins que s'obri.
 - **Alarma d'interruptor apagat**: disponible només en perfils que declarin aquesta capacitat. Les neveres no ofereixen aquesta alarma; l'interruptor de la nevera per potència és únicament un control opcional.
 - **Alarma de porta de nevera**: acció pròpia del tipus nevera, disponible amb contacte configurat; s'executa després del retard de porta oberta i repeteix segons els paràmetres del perfil fins al màxim. Tancar la porta rearma el grup.
 - **Arribada de correu**: acció pròpia dels perfils de bústia, executada en detectar una arribada. Les accions de «pendent de recollir» segueixen el retard, interval i màxim de repeticions configurats, i es cancel·len en obrir-se la porta principal.
@@ -295,7 +297,7 @@ Les accions locals són configuració de cada dispositiu i les globals són conf
 26. Un dispositiu funciona amb la seva configuració pròpia sense que l'usuari hagi de crear automatitzacions, blueprints o helpers externs per detectar cicles, representar-ne l'estat o executar les accions.
 27. Una acció fallida no impedeix executar les accions posteriors ni altera la detecció del cicle.
 28. Tots els textos visibles de la interfície tenen traducció completa en anglès, castellà i català.
-29. Les propostes de nova icona són `docs/home_activity_manager_icon_option_1.svg` i `docs/home_activity_manager_icon_option_2.svg`. Cal escollir-ne una abans de substituir la icona de marca actual.
+29. Es conserva la icona de marca actual; no cal substituir-la per cap de les propostes `docs/home_activity_manager_icon_option_1.svg` o `docs/home_activity_manager_icon_option_2.svg`.
 30. Les modalitats de climatització requereixen la font seleccionada i només mostren les entrades declarades al perfil: el contacte/obertura és obligatori a `air_conditioner_contact` i no apareix als perfils `air_conditioner_climate`, `thermostat_climate` ni `air_conditioner_power`; `air_conditioner_climate` i `thermostat_climate` requereixen una entitat `climate`.
 31. Els perfils d'AC no creen «Pendent de buidar» ni «Temps restant estimat»; potència i energia depenen de les entrades seleccionades.
 32. La nevera per potència (`refrigerator`) exigeix potència i contacte de porta, admet un interruptor de control opcional sense substituir la detecció per potència, crea estat de funcionament i porta, executa les accions comunes d'inici/final quan comença i s'atura el cicle del compressor, no crea «Pendent de buidar» ni temps restant, i només ofereix l'alarma de porta oberta.
@@ -328,6 +330,7 @@ Les accions locals són configuració de cada dispositiu i les globals són conf
 56. `small_appliances` ofereix `generic_switch` i `robot_vacuum_vacuum`. El primer requereix un interruptor i permet potència/energia auxiliars opcionals; el segon requereix una entitat `vacuum`. Tots dos tenen les accions comunes d'inici/final i completen les proves CRUD amb traduccions en anglès, castellà i català.
 57. El cicle de `robot_vacuum_vacuum` tracta `cleaning`, `returning` i `paused` com a actius, `idle` i `docked` com a inactius, i `error`, `unknown` i `unavailable` no causen transicions. El flux rebutja entitats registrades d'un domini incorrecte. L'entitat `vacuum` queda representada i controlable al dispositiu HAM: associació directa si no té dispositiu pare, o proxy amb controls compatibles si ja pertany a un altre dispositiu. Les proves de proxy verifiquen l'estat i la bateria, llistes de velocitat i el reenviament d'inici, pausa, aturada, retorn a la base, neteja puntual, localització, velocitat del ventilador i ordre del fabricant.
 58. En crear el primer aparell o afegir-ne un a una agrupació existent, l'àrea és opcional i s'aplica només al dispositiu nou; ometre-la el deixa sense àrea i no modifica els dispositius existents.
+59. Els llindars de potència accepten de 0 a 20.000 W i el d'inici ha de ser superior al de finalització; les histèresis, els temps màxims, els retards i els intervals accepten fins a 86.400 segons, amb valors positius per als camps obligatoris; els comptadors de repeticions accepten enters de 0 a 100. Els formularis i la validació rebutgen valors fora d'aquests límits.
 ## 9. Qualitat i proves
 
 ### 9.1 Guia de proves per afegir un perfil o aparell
@@ -345,7 +348,7 @@ Abans d'integrar un tipus o perfil nou, cal completar aquesta checklist. Les pro
 
 - La suite ha d'incloure proves unitàries i proves de component de Home Assistant, amb fixtures i dades de prova deterministes. Les proves no han de dependre de dispositius reals ni de serveis externs.
 - La cobertura combinada de codi de la integració, calculada a partir de les proves unitàries i de component juntes, ha de ser **com a mínim del 95%**. Un únic check de cobertura agregada ha d'executar o combinar ambdues suites i aplicar `--cov-fail-under=95`; no s'exigeix que cada suite individual assoleixi el 95%. Una cobertura combinada inferior ha de fer fallar el check.
-- Les proves han de cobrir com a mínim els passos de creació i edició, cada perfil, fonts i selectors condicionals, estratègies d'activitat, grups d'accions específics, alarmes de nevera, arribades de bústia, entitats condicionals i els casos de cicle, recordatoris, energia i edició.
+- Les proves han de cobrir com a mínim els passos de creació i edició, cada perfil, fonts i selectors condicionals, límits numèrics i valors fora de rang, estratègies d'activitat, grups d'accions específics, alarmes de nevera, arribades de bústia, entitats condicionals i els casos de cicle, recordatoris, energia i edició.
 - Cada perfil ha de tenir proves unitàries dels seus selectors, paràmetres, accions i entitats declarades, i proves de component que completin el cicle CRUD de l'entrada: crear, llegir, editar i eliminar.
 - Abans d'integrar canvis a `main` o publicar una versió, tots els checks obligatoris han de passar. Els checks s'han de configurar com a requerits per a les branques protegides de GitHub.
 
@@ -362,13 +365,13 @@ El repositori ha de tenir workflows independents per als tests unitaris, els tes
 - Els workflows de tests i validació s'han d'executar en `push` a `main`, en `pull_request` cap a `main` i amb `workflow_dispatch`. El workflow diari ha de tenir el disparador `schedule` i `workflow_dispatch`.
 - Els errors de validació, tests o cobertura han de deixar el check de GitHub en fallada i impedir la integració o publicació fins que es resolguin.
 
-## 11. GitHub, HACS i publicacions
+## 11. GitHub, Home Assistant Marketplace i publicacions
 
 - El repositori de codi ha de ser públic i tenir documentació d'instal·lació, configuració, entitats, ús, limitacions i suport.
 - L'estructura ha de seguir el format d'integració HACS: `custom_components/home_activity_manager/`, manifest vàlid, configuració HACS de categoria `integration`, fitxers de traducció i metadades necessaris per a Home Assistant.
 - Abans de cada publicació, han de passar HACS validation, Hassfest, tests i cobertura. El README ha d'incloure badges d'estat dels workflows i de cobertura.
 - Les versions han de seguir Semantic Versioning. Els tags Git i els noms de les releases de GitHub han de fer servir el format `vX.Y.Z` (per exemple, `v1.2.3`); la versió numèrica del manifest ha de coincidir amb el tag i la release. Cada release ha d'actualitzar el changelog amb el mateix format.
-- La submissió al repositori per defecte de HACS és un pas de publicació separat: preparar-la i demanar-ne la inclusió quan el repositori i la primera release compleixin els requisits de HACS.
+- La sol·licitud d'inclusió al catàleg per defecte del Home Assistant Marketplace, mantingut a `hacs/default`, és un pas separat: enviar-la quan el repositori i una release compleixin els requisits de publicació.
 
 ## 12. Idiomes i marca
 
@@ -376,8 +379,8 @@ El repositori ha de tenir workflows independents per als tests unitaris, els tes
 - Tots els textos visibles a Home Assistant han de fer servir claus de traducció; no s'han de codificar directament dins la lògica de la integració.
 - La interfície ha de tenir traduccions completes en anglès, castellà (`es`) i català (`ca`), inclosos els passos de configuració, tipus, modalitats, noms i estats de les entitats, opcions, validacions i errors.
 - Les traduccions han de mantenir el mateix conjunt de claus i significat. Les proves o validacions han de detectar claus absents o sobrants.
-- La icona anterior `docs/appliance_cycle_monitor_icon.svg` es conserva com a referència de la marca antiga. Les noves propostes són `docs/home_activity_manager_icon_option_1.svg` (casa i òrbita d'activitat) i `docs/home_activity_manager_icon_option_2.svg` (casa i pols d'activitat); l'usuari n'ha d'escollir una abans d'actualitzar els recursos finals de marca.
-- La icona escollida ha de ser llegible a mida petita i sobre fons clars i foscos, i representar activitat domèstica de manera genèrica sense identificar-se només amb un tipus de dispositiu.
+- Es conserva la icona de marca actual. `docs/appliance_cycle_monitor_icon.svg` és una referència de la marca antiga, i `docs/home_activity_manager_icon_option_1.svg` (casa i òrbita d'activitat) i `docs/home_activity_manager_icon_option_2.svg` (casa i pols d'activitat) són propostes que no cal adoptar.
+- Si en el futur es proposa substituir la icona de marca, la nova icona ha de ser llegible a mida petita i sobre fons clars i foscos, i representar activitat domèstica de manera genèrica sense identificar-se només amb un tipus de dispositiu.
 
 ## 13. Estat del model i evolució futura
 
@@ -423,13 +426,13 @@ Els detectors i les sortides no són intercanviables: cal conservar la semàntic
 ### Decisions aplicades
 
 - La potència es mesura independentment de l'activitat. L'energia externa mostra el total original; el total calculat es manté separat. Canviar de font pot canviar el total visible i un sensor extern indisponible no provoca una substitució automàtica.
+- Els llindars de potència són de 0 a 20.000 W i el d'inici ha de superar el de finalització. Les histèresis, els temps màxims, els retards i els intervals són de 0 a 86.400 segons, amb un mínim d'1 segon per als camps obligatoris; els recomptes són enters de 0 a 100.
 - Cada tipus declara les modalitats permeses, les entrades obligatòries i opcionals, les capacitats, les alarmes i les accions. En modalitat d'interruptor, aquest determina l'activitat; no hi ha cap alarma separada d'inactivitat del compressor.
 - En substituir la font durant un cicle, se'n conserva l'inici i es finalitza quan la nova font confirma que està aturada; la potència respecta la histèresi i una font indisponible no força una transició. En substituir una `climate`, s'allibera l'anterior sense modificar altres associacions.
 
 ### Altres decisions pendents
 
-- Definir límits mínims i màxims dels controls numèrics; els valors inicials sí que queden fixats en aquest document.
 - Documentar i revisar les versions mínimes de Home Assistant i Python suportades.
 - Investigar l'ampliació de l'abast a dispositius com tendalls i persianes, i a altres dispositius no intel·ligents que es vulguin automatitzar o simplement agrupar sota un únic dispositiu de Home Assistant. Valorar com una sola integració podria reunir-ne diverses funcionalitats i facilitar la descoberta, configuració i ús de les entitats a Home Assistant.
 
-**Data d'actualització**: 2026-11-09
+**Data d'actualització**: 2026-11-29

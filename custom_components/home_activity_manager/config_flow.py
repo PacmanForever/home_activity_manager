@@ -87,6 +87,8 @@ from .const import (
     DEFAULT_START_DURATION_SECONDS,
     DEFAULT_START_POWER_W,
     DOMAIN,
+    MAX_POWER_THRESHOLD_W,
+    MAX_REPEAT_COUNT,
 )
 from .device import _get_device_by_identifier
 
@@ -211,12 +213,19 @@ class _DurationSelector(selector.DurationSelector):
         return round(total_seconds)
 
 
-def _number_selector(unit: str, step: float = 0.1) -> selector.NumberSelector:
+def _number_selector(
+    unit: str,
+    step: float = 0.1,
+    min_value: float | None = None,
+    max_value: float | None = None,
+) -> selector.NumberSelector:
     return selector.NumberSelector(
         selector.NumberSelectorConfig(
             mode=selector.NumberSelectorMode.BOX,
             step=step,
             unit_of_measurement=unit,
+            min=min_value,
+            max=max_value,
         )
     )
 
@@ -493,11 +502,19 @@ def _threshold_schema(
     if "power_cycle" in profile.parameter_groups:
         schema.update(
             {
-                vol.Required(CONF_START_POWER_W, default=start_power): _number_selector("W"),
+                vol.Required(
+                    CONF_START_POWER_W, default=start_power
+                ): _number_selector(
+                    "W", min_value=0, max_value=MAX_POWER_THRESHOLD_W
+                ),
                 _duration_marker(
                     CONF_START_DURATION_SECONDS, values, start_duration
                 ): _DurationSelector(),
-                vol.Required(CONF_FINISH_POWER_W, default=finish_power): _number_selector("W"),
+                vol.Required(
+                    CONF_FINISH_POWER_W, default=finish_power
+                ): _number_selector(
+                    "W", min_value=0, max_value=MAX_POWER_THRESHOLD_W
+                ),
                 _duration_marker(
                     CONF_FINISH_DURATION_SECONDS, values, finish_duration
                 ): _DurationSelector(),
@@ -525,7 +542,9 @@ def _threshold_schema(
                 vol.Required(
                     CONF_PENDING_REPEATS,
                     default=values.get(CONF_PENDING_REPEATS, DEFAULT_PENDING_REPEATS),
-                ): _number_selector("", step=1),
+                ): _number_selector(
+                    "", step=1, min_value=0, max_value=MAX_REPEAT_COUNT
+                ),
             }
         )
     if "door_alarm" in profile.parameter_groups:
@@ -555,7 +574,9 @@ def _threshold_schema(
         schema[vol.Required(
             CONF_ALARM_REPEAT_COUNT,
             default=values.get(CONF_ALARM_REPEAT_COUNT, DEFAULT_ALARM_REPEAT_COUNT),
-        )] = _number_selector("", step=1)
+        )] = _number_selector(
+            "", step=1, min_value=0, max_value=MAX_REPEAT_COUNT
+        )
     if "plug_off_alarm" in profile.parameter_groups and values.get(CONF_PLUG_ENTITY):
         schema[
             _duration_marker(
@@ -569,7 +590,9 @@ def _threshold_schema(
             default=values.get(
                 CONF_PLUG_OFF_REPEAT_COUNT, DEFAULT_PLUG_OFF_REPEAT_COUNT
             ),
-        )] = _number_selector("", step=1)
+        )] = _number_selector(
+            "", step=1, min_value=0, max_value=MAX_REPEAT_COUNT
+        )
     return vol.Schema(schema)
 
 
@@ -644,6 +667,8 @@ def _validate_thresholds(
     return (
         all(math.isfinite(value) for value in (start_power, finish_power))
         and finish_power >= 0
+        and start_power <= MAX_POWER_THRESHOLD_W
+        and finish_power <= MAX_POWER_THRESHOLD_W
         and start_power > finish_power
         and all(
             math.isfinite(value) and value >= 0
@@ -763,6 +788,7 @@ def _validate_pending(values: dict[str, Any]) -> bool:
         and interval.is_integer()
         and math.isfinite(repeats)
         and repeats >= 0
+        and repeats <= MAX_REPEAT_COUNT
         and repeats.is_integer()
     )
 
@@ -799,7 +825,9 @@ def _validate_alarm_settings(
     ):
         return False
     return repeats is None or (
-        math.isfinite(repeats) and repeats >= 0 and repeats.is_integer()
+        math.isfinite(repeats)
+        and 0 <= repeats <= MAX_REPEAT_COUNT
+        and repeats.is_integer()
     )
 
 
@@ -820,7 +848,7 @@ def _validate_plug_off_alarm_settings(
         and interval > 0
         and interval.is_integer()
         and math.isfinite(repeats)
-        and repeats >= 0
+        and 0 <= repeats <= MAX_REPEAT_COUNT
         and repeats.is_integer()
     )
 
