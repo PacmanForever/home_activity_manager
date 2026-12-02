@@ -26,6 +26,7 @@ from .const import (
     DOMAIN,
 )
 from .device import appliance_device_info
+from .entity_id import EnglishEntityIdMixin
 from .entity_proxy import (
     use_source_entity_on_appliance,
 )
@@ -77,7 +78,7 @@ _DOOR_ICONS = {
 }
 
 
-class ApplianceBinarySensor(BinarySensorEntity):
+class ApplianceBinarySensor(EnglishEntityIdMixin, BinarySensorEntity):
     """A binary sensor backed by one runtime value."""
 
     _attr_has_entity_name = True
@@ -97,6 +98,7 @@ class ApplianceBinarySensor(BinarySensorEntity):
         self._value_fn = value_fn
         self._source_entity_id = source_entity_id
         self._attr_unique_id = f"{getattr(runtime, 'appliance_id', entry.entry_id)}_{key}"
+        self._set_english_entity_id("binary_sensor")
         self._attr_translation_key = key
         if source_entity_id:
             self._attr_has_entity_name = True
@@ -235,7 +237,7 @@ class ApplianceBinarySensor(BinarySensorEntity):
         self.async_write_ha_state()
 
 
-class ApplianceInputBinarySensor(BinarySensorEntity):
+class ApplianceInputBinarySensor(EnglishEntityIdMixin, BinarySensorEntity):
     """Expose a configured binary input that has no equivalent output."""
 
     _attr_has_entity_name = False
@@ -255,6 +257,7 @@ class ApplianceInputBinarySensor(BinarySensorEntity):
         self._attr_unique_id = (
             f"{getattr(runtime, 'appliance_id', entry.entry_id)}_input_{input_name}"
         )
+        self._set_english_entity_id("binary_sensor")
         if input_config.config_key == CONF_RUNNING_ENTITY:
             self._attr_translation_key = (
                 f"proxy_{_state_translation_key(runtime.config.get(CONF_APPLIANCE_CLASS))}"

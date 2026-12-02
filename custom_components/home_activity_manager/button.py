@@ -10,10 +10,11 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import CONF_DOOR_ENTITY, CONF_ENERGY_ENTITY, CONF_POWER_ENTITY, DOMAIN
 from .device import appliance_device_info
+from .entity_id import EnglishEntityIdMixin
 from .runtime import ApplianceRuntime, entry_runtimes
 
 
-class ClearPendingButton(ButtonEntity):
+class ClearPendingButton(EnglishEntityIdMixin, ButtonEntity):
     """Allow manually clearing pending-to-unload state."""
 
     _attr_has_entity_name = True
@@ -25,6 +26,7 @@ class ClearPendingButton(ButtonEntity):
         self._attr_unique_id = (
             f"{getattr(runtime, 'appliance_id', entry.entry_id)}_clear_pending"
         )
+        self._set_english_entity_id("button")
         self._attr_device_info = appliance_device_info(
             entry, runtime.config, getattr(runtime, "hass", None)
         )
@@ -34,7 +36,7 @@ class ClearPendingButton(ButtonEntity):
         self._runtime.clear_pending_unload()
 
 
-class ResetEnergyButton(ButtonEntity):
+class ResetEnergyButton(EnglishEntityIdMixin, ButtonEntity):
     """Reset the integration's displayed energy total."""
 
     _attr_has_entity_name = True
@@ -46,6 +48,7 @@ class ResetEnergyButton(ButtonEntity):
         self._attr_unique_id = (
             f"{getattr(runtime, 'appliance_id', entry.entry_id)}_energy_reset"
         )
+        self._set_english_entity_id("button")
         self._attr_device_info = appliance_device_info(
             entry, runtime.config, getattr(runtime, "hass", None)
         )

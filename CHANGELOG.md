@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+## v0.9.74 - 2026-12-02
+
+### Changed
+
+- Generate English entity IDs for newly registered HAM entities independently of the interface language, while preserving existing IDs without migrations.
+
+### Tests
+
+- Verify entity IDs remain stable across supported interface languages and existing registered IDs are preserved.
+
 ## v0.9.73 - 2026-11-29
 
 ### Changed

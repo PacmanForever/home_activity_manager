@@ -10,6 +10,7 @@ from homeassistant.helpers import device_registry as dr, entity_registry as er
 
 from .const import DOMAIN
 from .device import appliance_device_info
+from .entity_id import EnglishEntityIdMixin
 from .runtime import ApplianceRuntime
 
 
@@ -82,7 +83,7 @@ def remove_proxy_entity(registry: Any, domain: str, appliance_id: str) -> None:
         registry.async_remove(proxy_id)
 
 
-class EntityProxyMixin:
+class EntityProxyMixin(EnglishEntityIdMixin):
     """Share source lookup, device association, and forwarding helpers."""
 
     _attr_entity_registry_visible_default = True
@@ -99,6 +100,7 @@ class EntityProxyMixin:
         self._source_entity_id = source_entity_id
         appliance_id = getattr(runtime, "appliance_id", entry.entry_id)
         self._attr_unique_id = f"{appliance_id}_{domain}_proxy"
+        self._set_english_entity_id(domain)
         self._attr_has_entity_name = True
         self._attr_should_poll = False
         self._attr_translation_key = translation_key

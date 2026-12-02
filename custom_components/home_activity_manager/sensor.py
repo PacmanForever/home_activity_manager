@@ -33,6 +33,7 @@ from .const import (
 )
 from .appliance_types import SensorInput
 from .device import appliance_device_info
+from .entity_id import EnglishEntityIdMixin
 from .entity_proxy import (
     release_legacy_power_source_association,
     use_source_entity_on_appliance,
@@ -56,7 +57,7 @@ def _format_duration(seconds: float | None) -> str | None:
     return f"{hours:02d}:{minutes:02d}:{seconds:02d}"
 
 
-class ApplianceSensor(SensorEntity):
+class ApplianceSensor(EnglishEntityIdMixin, SensorEntity):
     """A sensor backed by one runtime value."""
 
     _attr_has_entity_name = True
@@ -78,6 +79,7 @@ class ApplianceSensor(SensorEntity):
         self._value_fn = value_fn
         self._source_entity_id = source_entity_id
         self._attr_unique_id = f"{getattr(runtime, 'appliance_id', entry.entry_id)}_{key}"
+        self._set_english_entity_id("sensor")
         self._attr_translation_key = key
         appliance_class = runtime.config.get(CONF_APPLIANCE_CLASS)
         if key == "last_cycle_duration":
@@ -151,7 +153,7 @@ class ApplianceSensor(SensorEntity):
         self.async_write_ha_state()
 
 
-class ApplianceInputSensor(SensorEntity):
+class ApplianceInputSensor(EnglishEntityIdMixin, SensorEntity):
     """Expose an optional external sensor as part of its appliance device."""
 
     _attr_has_entity_name = True
@@ -169,6 +171,7 @@ class ApplianceInputSensor(SensorEntity):
             f"{getattr(runtime, 'appliance_id', entry.entry_id)}_"
             f"{input_config.output_entity}"
         )
+        self._set_english_entity_id("sensor")
         self._attr_translation_key = f"proxy_{input_config.output_entity}"
         self._attr_icon = {
             "illuminance": "mdi:brightness-5",

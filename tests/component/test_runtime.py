@@ -1191,6 +1191,78 @@ async def test_power_entity_stays_unavailable_after_reload_during_outage(
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 
+@pytest.mark.parametrize("language", ["en", "es", "ca"])
+@pytest.mark.asyncio
+async def test_new_ham_entity_ids_are_english_across_languages(
+    hass, config, enable_custom_integrations, language
+):
+    hass.config.language = language
+    appliance = {**config, "appliance_class": "washer"}
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Large appliances",
+        data={
+            "category": "large_appliances",
+            "appliances": [
+                {"id": "washer", "data": appliance, "options": {}}
+            ],
+        },
+    )
+    entry.add_to_hass(hass)
+
+    assert await hass.config_entries.async_setup(entry.entry_id)
+
+    registry = er.async_get(hass)
+    for domain, unique_id in (
+        ("sensor", "washer_power"),
+        ("binary_sensor", "washer_running"),
+        ("switch", "washer_plug"),
+        ("button", "washer_clear_pending"),
+        ("button", "washer_energy_reset"),
+    ):
+        assert registry.async_get_entity_id(domain, DOMAIN, unique_id) == (
+            f"{domain}.{unique_id}"
+        )
+
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.asyncio
+async def test_existing_entity_ids_are_not_renamed(
+    hass, config, enable_custom_integrations
+):
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Large appliances",
+        data={
+            "category": "large_appliances",
+            "appliances": [
+                {
+                    "id": "washer",
+                    "data": {**config, "appliance_class": "washer"},
+                    "options": {},
+                }
+            ],
+        },
+    )
+    entry.add_to_hass(hass)
+    registry = er.async_get(hass)
+    existing = registry.async_get_or_create(
+        "sensor",
+        DOMAIN,
+        "washer_power",
+        config_entry=entry,
+        suggested_object_id="rentadora_potencia",
+    )
+
+    assert await hass.config_entries.async_setup(entry.entry_id)
+
+    assert registry.async_get_entity_id("sensor", DOMAIN, "washer_power") == (
+        existing.entity_id
+    )
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
 @pytest.mark.asyncio
 async def test_config_entry_loads_power_only_entities_and_unloads(
     hass, enable_custom_integrations
@@ -1582,7 +1654,7 @@ async def test_climate_appliance_exposes_optional_electrical_entities(
         assert power_entry is not None
         assert power_entry.original_name == "Current Power"
     assert plug_id is not None
-    assert plug_id.endswith("_ham_proxy")
+    assert plug_id.endswith("_plug")
     plug_entry = registry.async_get(plug_id)
     assert plug_entry is not None
     assert plug_entry.has_entity_name is True
@@ -2301,7 +2373,7 @@ async def test_sun_protection_contact_tracks_position_without_running_output(
         "binary_sensor", DOMAIN, f"{entry.entry_id}_input_running"
     )
     assert position_entity_id is not None
-    assert position_entity_id.endswith("_ham_proxy")
+    assert position_entity_id.endswith("_input_running")
     assert registry.async_get(position_entity_id).original_name == "State (HAM Proxy)"
     assert hass.states.get(position_entity_id).state == "off"
     assert hass.states.get(position_entity_id).attributes["device_class"] == "opening"
@@ -3039,7 +3111,7 @@ async def test_all_profile_inputs_are_represented_without_reassigning_sources(
             wrapper = integration_registry.async_get(wrapper_id)
             assert wrapper is not None
             assert wrapper.device_id == device_id
-            assert wrapper_id.endswith("_ham_proxy")
+            assert wrapper_id.endswith(f"_{input_config.domain}_proxy")
             assert wrapper.original_name is not None
             assert wrapper.original_name.endswith("(HAM Proxy)")
             assert hass.states.get(wrapper_id).attributes["friendly_name"].endswith(
@@ -3093,7 +3165,12 @@ async def test_all_profile_inputs_are_represented_without_reassigning_sources(
             assert "(HAM Proxy)" not in wrapper_state.attributes["friendly_name"]
             assert "(HAM Proxy)" not in wrapper.original_name
         else:
-            assert wrapper.entity_id.endswith("_ham_proxy")
+            object_id_suffix = (
+                f"_input_{input_config.config_key.removesuffix('_entity')}"
+                if input_config in profile.inputs_requiring_wrapper
+                else f"_{input_config.output_entity}"
+            )
+            assert wrapper.entity_id.endswith(object_id_suffix)
             assert wrapper_state.attributes["friendly_name"].endswith("(HAM Proxy)")
             assert wrapper.original_name.endswith("(HAM Proxy)")
         assert wrapper_state.attributes["source_entity"] == source_entity_id
@@ -5132,7 +5209,7 @@ async def test_lock_source_with_existing_parent_uses_named_visible_proxy(
         "lock", DOMAIN, f"{entry.entry_id}_lock_proxy"
     )
     assert proxy_id is not None
-    assert proxy_id.endswith("_ham_proxy")
+    assert proxy_id.endswith("_lock_proxy")
     proxy = er.async_get(hass).async_get(proxy_id)
     assert proxy.device_id == _async_appliance_device_id(hass, entry)
     expected_proxy_name = "Lock (HAM Proxy)"
