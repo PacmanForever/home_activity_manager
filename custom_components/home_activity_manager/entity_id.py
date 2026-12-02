@@ -2,15 +2,21 @@
 
 from __future__ import annotations
 
-from homeassistant.helpers.entity import Entity
 from homeassistant.util import slugify
 
 
 class EnglishEntityIdMixin:
-    """Assign stable, untranslated entity IDs based on the entity unique ID."""
+    """Suggest stable English entity ID suffixes for Home Assistant."""
 
-    def _set_english_entity_id(self: Entity, domain: str) -> None:
-        unique_id = self.unique_id
-        if unique_id is None:
-            raise ValueError("HAM entities must have a unique ID")
-        self.entity_id = f"{domain}.{slugify(unique_id)}"
+    _ham_suggested_object_id: str | None = None
+
+    def _set_english_entity_id(self, capability: str) -> None:
+        object_id = slugify(capability)
+        if not object_id:
+            raise ValueError("HAM entities must have a non-empty capability")
+        self._ham_suggested_object_id = object_id
+
+    @property
+    def suggested_object_id(self) -> str | None:
+        """Return the English capability suffix for Home Assistant to use."""
+        return self._ham_suggested_object_id

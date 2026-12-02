@@ -98,7 +98,7 @@ class ApplianceBinarySensor(EnglishEntityIdMixin, BinarySensorEntity):
         self._value_fn = value_fn
         self._source_entity_id = source_entity_id
         self._attr_unique_id = f"{getattr(runtime, 'appliance_id', entry.entry_id)}_{key}"
-        self._set_english_entity_id("binary_sensor")
+        self._set_english_entity_id(key)
         self._attr_translation_key = key
         if source_entity_id:
             self._attr_has_entity_name = True
@@ -257,7 +257,7 @@ class ApplianceInputBinarySensor(EnglishEntityIdMixin, BinarySensorEntity):
         self._attr_unique_id = (
             f"{getattr(runtime, 'appliance_id', entry.entry_id)}_input_{input_name}"
         )
-        self._set_english_entity_id("binary_sensor")
+        self._set_english_entity_id(f"input_{input_name}")
         if input_config.config_key == CONF_RUNNING_ENTITY:
             self._attr_translation_key = (
                 f"proxy_{_state_translation_key(runtime.config.get(CONF_APPLIANCE_CLASS))}"

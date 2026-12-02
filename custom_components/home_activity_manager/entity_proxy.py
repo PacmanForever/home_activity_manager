@@ -100,7 +100,7 @@ class EntityProxyMixin(EnglishEntityIdMixin):
         self._source_entity_id = source_entity_id
         appliance_id = getattr(runtime, "appliance_id", entry.entry_id)
         self._attr_unique_id = f"{appliance_id}_{domain}_proxy"
-        self._set_english_entity_id(domain)
+        self._set_english_entity_id(f"{domain}_proxy")
         self._attr_has_entity_name = True
         self._attr_should_poll = False
         self._attr_translation_key = translation_key

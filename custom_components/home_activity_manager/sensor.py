@@ -79,7 +79,7 @@ class ApplianceSensor(EnglishEntityIdMixin, SensorEntity):
         self._value_fn = value_fn
         self._source_entity_id = source_entity_id
         self._attr_unique_id = f"{getattr(runtime, 'appliance_id', entry.entry_id)}_{key}"
-        self._set_english_entity_id("sensor")
+        self._set_english_entity_id(key)
         self._attr_translation_key = key
         appliance_class = runtime.config.get(CONF_APPLIANCE_CLASS)
         if key == "last_cycle_duration":
@@ -171,7 +171,7 @@ class ApplianceInputSensor(EnglishEntityIdMixin, SensorEntity):
             f"{getattr(runtime, 'appliance_id', entry.entry_id)}_"
             f"{input_config.output_entity}"
         )
-        self._set_english_entity_id("sensor")
+        self._set_english_entity_id(f"input_{input_config.output_entity}")
         self._attr_translation_key = f"proxy_{input_config.output_entity}"
         self._attr_icon = {
             "illuminance": "mdi:brightness-5",

@@ -8,7 +8,12 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .const import CONF_DOOR_ENTITY, CONF_ENERGY_ENTITY, CONF_POWER_ENTITY, DOMAIN
+from .const import (
+    CONF_DOOR_ENTITY,
+    CONF_ENERGY_ENTITY,
+    CONF_POWER_ENTITY,
+    DOMAIN,
+)
 from .device import appliance_device_info
 from .entity_id import EnglishEntityIdMixin
 from .runtime import ApplianceRuntime, entry_runtimes
@@ -26,7 +31,7 @@ class ClearPendingButton(EnglishEntityIdMixin, ButtonEntity):
         self._attr_unique_id = (
             f"{getattr(runtime, 'appliance_id', entry.entry_id)}_clear_pending"
         )
-        self._set_english_entity_id("button")
+        self._set_english_entity_id("clear_pending")
         self._attr_device_info = appliance_device_info(
             entry, runtime.config, getattr(runtime, "hass", None)
         )
@@ -48,7 +53,7 @@ class ResetEnergyButton(EnglishEntityIdMixin, ButtonEntity):
         self._attr_unique_id = (
             f"{getattr(runtime, 'appliance_id', entry.entry_id)}_energy_reset"
         )
-        self._set_english_entity_id("button")
+        self._set_english_entity_id("energy_reset")
         self._attr_device_info = appliance_device_info(
             entry, runtime.config, getattr(runtime, "hass", None)
         )

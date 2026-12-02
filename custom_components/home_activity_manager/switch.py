@@ -32,7 +32,7 @@ class AppliancePlugSwitch(EnglishEntityIdMixin, SwitchEntity):
         self._attr_unique_id = (
             f"{getattr(runtime, 'appliance_id', entry.entry_id)}_plug"
         )
-        self._set_english_entity_id("switch")
+        self._set_english_entity_id("plug")
         self._attr_has_entity_name = True
         self._attr_device_info = appliance_device_info(
             entry, runtime.config, getattr(runtime, "hass", None)

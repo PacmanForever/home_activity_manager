@@ -1193,18 +1193,31 @@ async def test_power_entity_stays_unavailable_after_reload_during_outage(
 
 @pytest.mark.parametrize("language", ["en", "es", "ca"])
 @pytest.mark.asyncio
-async def test_new_ham_entity_ids_are_english_across_languages(
-    hass, config, enable_custom_integrations, language
+async def test_new_ham_entity_ids_use_appliance_name_across_languages(
+    hass, enable_custom_integrations, language
 ):
     hass.config.language = language
-    appliance = {**config, "appliance_class": "washer"}
+    appliance_id = "af8fedbbc3264460ad62460e0515721b"
+    appliance = {
+        CONF_APPLIANCE_TYPE: "aquarium_power",
+        CONF_APPLIANCE_CLASS: "aquarium",
+        CONF_POWER_ENTITY: "sensor.aquarium_source_power",
+        CONF_PLUG_ENTITY: "switch.aquarium_control",
+        "name": "Peixera",
+    }
+    hass.states.async_set(
+        appliance[CONF_POWER_ENTITY],
+        "5",
+        {ATTR_UNIT_OF_MEASUREMENT: "W"},
+    )
+    hass.states.async_set(appliance[CONF_PLUG_ENTITY], "off")
     entry = MockConfigEntry(
         domain=DOMAIN,
-        title="Large appliances",
+        title="Animal care",
         data={
-            "category": "large_appliances",
+            "category": "animal_care",
             "appliances": [
-                {"id": "washer", "data": appliance, "options": {}}
+                {"id": appliance_id, "data": appliance, "options": {}}
             ],
         },
     )
@@ -1213,15 +1226,16 @@ async def test_new_ham_entity_ids_are_english_across_languages(
     assert await hass.config_entries.async_setup(entry.entry_id)
 
     registry = er.async_get(hass)
-    for domain, unique_id in (
-        ("sensor", "washer_power"),
-        ("binary_sensor", "washer_running"),
-        ("switch", "washer_plug"),
-        ("button", "washer_clear_pending"),
-        ("button", "washer_energy_reset"),
+    for domain, unique_id_suffix, expected_entity_id in (
+        ("sensor", "last_cycle_duration", "sensor.peixera_last_cycle_duration"),
+        ("binary_sensor", "running", "binary_sensor.peixera_running"),
+        ("switch", "plug", "switch.peixera_plug"),
+        ("button", "energy_reset", "button.peixera_energy_reset"),
     ):
-        assert registry.async_get_entity_id(domain, DOMAIN, unique_id) == (
-            f"{domain}.{unique_id}"
+        assert registry.async_get_entity_id(
+            domain, DOMAIN, f"{appliance_id}_{unique_id_suffix}"
+        ) == (
+            expected_entity_id
         )
 
     assert await hass.config_entries.async_unload(entry.entry_id)

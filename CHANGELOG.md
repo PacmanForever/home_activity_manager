@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## v0.9.75 - 2026-12-02
+
+### Fixed
+
+- Generate entity IDs from the configured appliance name and English capability instead of exposing the appliance UUID.
+
 ## v0.9.74 - 2026-12-02
 
 ### Changed
