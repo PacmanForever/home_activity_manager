@@ -40,6 +40,26 @@ def use_source_entity_on_appliance(
     return True
 
 
+def release_source_entity_from_appliance(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    runtime: ApplianceRuntime,
+    source_entity_id: str,
+) -> None:
+    """Detach a source entity previously associated with its appliance by HAM."""
+    entity_registry = er.async_get(hass)
+    source_entry = entity_registry.async_get(source_entity_id)
+    if source_entry is None:
+        return
+
+    appliance_device = dr.async_get(hass).async_get_or_create(
+        config_entry_id=entry.entry_id,
+        **appliance_device_info(entry, runtime.config, hass),
+    )
+    if source_entry.device_id == appliance_device.id:
+        entity_registry.async_update_entity(source_entity_id, device_id=None)
+
+
 def release_legacy_power_source_association(
     hass: HomeAssistant,
     entry: ConfigEntry,

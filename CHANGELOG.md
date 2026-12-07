@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+## v0.9.76 - 2026-12-07
+
+### Fixed
+
+- Assign the appropriate Home Assistant binary-sensor device classes to openings and always expose a window's primary contact through a `window`-class HAM proxy, preserving the original source.
+
+### Tests
+
+- Verify window proxies retain their `window` class for unassigned sources and migrate sources previously attached directly to the HAM device.
+
 ## v0.9.75 - 2026-12-02
 
 ### Fixed

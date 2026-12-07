@@ -2640,6 +2640,60 @@ async def test_opening_contact_tracks_position_without_running_output(
     assert hass.states.get(position_entity_id).state == "off"
 
 
+@pytest.mark.parametrize("legacy_direct_attachment", (False, True))
+@pytest.mark.asyncio
+async def test_window_contact_always_uses_window_class_proxy(
+    hass, legacy_direct_attachment, enable_custom_integrations
+):
+    source_entry = MockConfigEntry(domain="window_contact_source")
+    source_entry.add_to_hass(hass)
+    source_entity = er.async_get(hass).async_get_or_create(
+        "binary_sensor",
+        source_entry.domain,
+        "window_contact",
+        config_entry=source_entry,
+        original_name="Window contact",
+    )
+    config = {
+        CONF_APPLIANCE_TYPE: "opening",
+        CONF_APPLIANCE_CLASS: "window",
+        CONF_RUNNING_ENTITY: source_entity.entity_id,
+        "name": "Window",
+    }
+    entry = MockConfigEntry(domain=DOMAIN, data=config)
+    entry.add_to_hass(hass)
+    if legacy_direct_attachment:
+        appliance_device = dr.async_get(hass).async_get_or_create(
+            config_entry_id=entry.entry_id,
+            identifiers={(DOMAIN, entry.entry_id)},
+            name="Window",
+        )
+        er.async_get(hass).async_update_entity(
+            source_entity.entity_id, device_id=appliance_device.id
+        )
+    hass.states.async_set(
+        source_entity.entity_id, "off", {"device_class": "opening"}
+    )
+
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    entity_registry = er.async_get(hass)
+    source_registry_entry = entity_registry.async_get(source_entity.entity_id)
+    assert source_registry_entry is not None
+    assert source_registry_entry.device_id is None
+
+    proxy_entity_id = entity_registry.async_get_entity_id(
+        "binary_sensor", DOMAIN, f"{entry.entry_id}_input_running"
+    )
+    assert proxy_entity_id is not None
+    assert hass.states.get(proxy_entity_id).attributes["device_class"] == "window"
+    assert hass.states.get(source_entity.entity_id).attributes["device_class"] == "opening"
+    assert entity_registry.async_get(proxy_entity_id).device_id == _async_appliance_device_id(
+        hass, entry
+    )
+
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
 @pytest.mark.asyncio
 async def test_access_contact_wrapper_is_labeled_as_open_closed_state(
     hass, enable_custom_integrations
@@ -2670,15 +2724,27 @@ async def test_access_contact_wrapper_is_labeled_as_open_closed_state(
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 
+@pytest.mark.parametrize(
+    ("appliance_class", "expected_device_class", "expected_translation_key"),
+    (
+        ("access", BinarySensorDeviceClass.OPENING, "access_state"),
+        ("door", BinarySensorDeviceClass.DOOR, "door_state"),
+    ),
+)
 @pytest.mark.asyncio
-async def test_access_cover_state_tracks_open_interval_not_motor_motion(
-    hass, monkeypatch, enable_custom_integrations
+async def test_opening_cover_uses_device_class_and_tracks_open_interval(
+    hass,
+    monkeypatch,
+    enable_custom_integrations,
+    appliance_class,
+    expected_device_class,
+    expected_translation_key,
 ):
     current_time = [datetime.now(timezone.utc)]
     monkeypatch.setattr(dt_util, "utcnow", lambda: current_time[0])
     config = {
         CONF_APPLIANCE_TYPE: "opening_cover",
-        CONF_APPLIANCE_CLASS: "access",
+        CONF_APPLIANCE_CLASS: appliance_class,
         CONF_COVER_ENTITY: "cover.garage_access",
         "name": "Garage access",
     }
@@ -2692,8 +2758,14 @@ async def test_access_cover_state_tracks_open_interval_not_motor_motion(
         "binary_sensor", DOMAIN, f"{entry.entry_id}_running"
     )
     assert state_entity_id is not None
-    assert registry.async_get(state_entity_id).translation_key == "access_state"
-    assert hass.states.get(state_entity_id).attributes["device_class"] == "opening"
+    assert (
+        registry.async_get(state_entity_id).translation_key
+        == expected_translation_key
+    )
+    assert (
+        hass.states.get(state_entity_id).attributes["device_class"]
+        == expected_device_class.value
+    )
     assert hass.states.get(state_entity_id).state == "off"
 
     hass.states.async_set(config[CONF_COVER_ENTITY], "opening")
@@ -4878,15 +4950,32 @@ def test_input_and_runtime_binary_sensor_states_and_attributes(hass):
         "open_icon",
         "closed_icon",
         "translation_key",
+        "device_class",
     ),
     (
-        ("door", "opening", "mdi:door-open", "mdi:door-closed", "proxy_door_state"),
+        (
+            "door",
+            "opening",
+            "mdi:door-open",
+            "mdi:door-closed",
+            "proxy_door_state",
+            BinarySensorDeviceClass.DOOR,
+        ),
+        (
+            "sliding_door",
+            "opening",
+            "mdi:door-open",
+            "mdi:door-closed",
+            "proxy_sliding_door_state",
+            BinarySensorDeviceClass.DOOR,
+        ),
         (
             "window",
             "opening",
             "mdi:window-open",
             "mdi:window-closed",
             "proxy_window_state",
+            BinarySensorDeviceClass.WINDOW,
         ),
         (
             "access",
@@ -4894,6 +4983,7 @@ def test_input_and_runtime_binary_sensor_states_and_attributes(hass):
             "mdi:garage-open",
             "mdi:garage",
             "proxy_access_state",
+            BinarySensorDeviceClass.OPENING,
         ),
         (
             "awning",
@@ -4901,11 +4991,18 @@ def test_input_and_runtime_binary_sensor_states_and_attributes(hass):
             "mdi:storefront-outline",
             "mdi:storefront-outline",
             "proxy_awning_state",
+            BinarySensorDeviceClass.OPENING,
         ),
     ),
 )
 def test_opening_contact_icons_follow_appliance_class(
-    hass, appliance_class, appliance_type, open_icon, closed_icon, translation_key
+    hass,
+    appliance_class,
+    appliance_type,
+    open_icon,
+    closed_icon,
+    translation_key,
+    device_class,
 ):
     entity_id = "binary_sensor.opening_contact"
     hass.states.async_set(entity_id, "off")
@@ -4926,9 +5023,34 @@ def test_opening_contact_icons_follow_appliance_class(
     sensor.hass = hass
 
     assert sensor._attr_translation_key == translation_key
+    assert sensor._attr_device_class == device_class
     assert sensor.icon == closed_icon
     hass.states.async_set(entity_id, "on")
     assert sensor.icon == open_icon
+
+
+def test_associated_shutter_contact_keeps_opening_device_class():
+    profile = APPLIANCE_PROFILES["opening"]
+    input_config = next(
+        item
+        for item in profile.sensor_inputs
+        if item.output_entity == "shutter" and item.domain == "binary_sensor"
+    )
+    runtime = SimpleNamespace(
+        config={
+            CONF_APPLIANCE_CLASS: "door",
+            CONF_APPLIANCE_TYPE: "opening",
+            input_config.config_key: "binary_sensor.shutter_contact",
+        },
+        profile=profile,
+    )
+    sensor = ApplianceInputBinarySensor(
+        runtime,
+        MockConfigEntry(domain=DOMAIN),
+        input_config,
+    )
+
+    assert sensor._attr_device_class == BinarySensorDeviceClass.OPENING
 
 
 def test_associated_shutter_binary_sensor_has_distinct_state_translation():

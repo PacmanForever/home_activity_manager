@@ -28,6 +28,7 @@ from .const import (
 from .device import appliance_device_info
 from .entity_id import EnglishEntityIdMixin
 from .entity_proxy import (
+    release_source_entity_from_appliance,
     use_source_entity_on_appliance,
 )
 from .runtime import ApplianceRuntime, entry_runtimes
@@ -61,10 +62,21 @@ _STATE_TRANSLATION_KEYS = {
     "access": "access_state",
     "awning": "awning_state",
 }
+_OPENING_DEVICE_CLASSES = {
+    "door": BinarySensorDeviceClass.DOOR,
+    "sliding_door": BinarySensorDeviceClass.DOOR,
+    "window": BinarySensorDeviceClass.WINDOW,
+    "access": BinarySensorDeviceClass.OPENING,
+}
 
 
 def _state_translation_key(appliance_class: str | None) -> str:
     return _STATE_TRANSLATION_KEYS.get(appliance_class, "state")
+
+
+def _opening_device_class(appliance_class: str | None) -> BinarySensorDeviceClass | None:
+    return _OPENING_DEVICE_CLASSES.get(appliance_class)
+
 
 _DOOR_ICONS = {
     "washer": ("mdi:washing-machine-alert", "mdi:washing-machine", "mdi:washing-machine"),
@@ -267,10 +279,16 @@ class ApplianceInputBinarySensor(EnglishEntityIdMixin, BinarySensorEntity):
         self._attr_device_info = appliance_device_info(
             entry, runtime.config, getattr(runtime, "hass", None)
         )
-        if input_config.device_classes:
-            self._attr_device_class = BinarySensorDeviceClass(
-                input_config.device_classes[0]
-            )
+        device_class: BinarySensorDeviceClass | None = None
+        if input_config.config_key == CONF_RUNNING_ENTITY:
+            appliance_class = runtime.config.get(
+                CONF_APPLIANCE_CLASS
+            ) or runtime.config.get(CONF_APPLIANCE_TYPE)
+            device_class = _opening_device_class(appliance_class)
+        if device_class is None and input_config.device_classes:
+            device_class = BinarySensorDeviceClass(input_config.device_classes[0])
+        if device_class is not None:
+            self._attr_device_class = device_class
 
     @property
     def is_on(self) -> bool | None:
@@ -357,11 +375,15 @@ async def async_setup_entry(
             else:
                 proxy_sources[input_config.output_entity] = source_entity_id
         if "running" in runtime.profile.output_entities:
-            running_device_class = (
-                BinarySensorDeviceClass.OPENING
-                if "cover" in runtime.profile.detection_sources
-                else BinarySensorDeviceClass.RUNNING
-            )
+            running_device_class = BinarySensorDeviceClass.RUNNING
+            if "cover" in runtime.profile.detection_sources:
+                appliance_class = runtime.config.get(
+                    CONF_APPLIANCE_CLASS
+                ) or runtime.config.get(CONF_APPLIANCE_TYPE)
+                running_device_class = (
+                    _opening_device_class(appliance_class)
+                    or BinarySensorDeviceClass.OPENING
+                )
             runtime_entities.append(
                 ApplianceBinarySensor(
                     runtime,
@@ -455,18 +477,28 @@ async def async_setup_entry(
                     proxy_sources.get("shutter"),
                 )
             )
-        input_wrappers = tuple(
-            input_config
-            for input_config in runtime.profile.inputs_requiring_wrapper
-            if input_config.domain == "binary_sensor"
-            and runtime.config.get(input_config.config_key)
-            and not use_source_entity_on_appliance(
-                hass,
-                entry,
-                runtime,
-                runtime.config[input_config.config_key],
+        input_wrappers = []
+        for input_config in runtime.profile.inputs_requiring_wrapper:
+            if (
+                input_config.domain != "binary_sensor"
+                or not runtime.config.get(input_config.config_key)
+            ):
+                continue
+            source_entity_id = runtime.config[input_config.config_key]
+            always_proxy_window_contact = (
+                runtime.config.get(CONF_APPLIANCE_TYPE) == "opening"
+                and runtime.config.get(CONF_APPLIANCE_CLASS) == "window"
+                and input_config.config_key == CONF_RUNNING_ENTITY
             )
-        )
+            if always_proxy_window_contact:
+                release_source_entity_from_appliance(
+                    hass, entry, runtime, source_entity_id
+                )
+            elif use_source_entity_on_appliance(
+                hass, entry, runtime, source_entity_id
+            ):
+                continue
+            input_wrappers.append(input_config)
         entities.extend(runtime_entities)
         expected_unique_ids.update(entity.unique_id for entity in runtime_entities)
         expected_unique_ids.update(
