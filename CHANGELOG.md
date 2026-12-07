@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+## v0.9.77 - 2026-12-07
+
+### Fixed
+
+- Name associated shutter cover proxies according to their shutter role, even when the source has no cover device class.
+
+### Tests
+
+- Verify an associated shutter proxy uses the translated shutter name and preserves its source entity association.
+
 ## v0.9.76 - 2026-12-07
 
 ### Fixed

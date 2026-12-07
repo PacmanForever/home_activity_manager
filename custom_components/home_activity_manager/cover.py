@@ -48,10 +48,18 @@ class ApplianceCoverProxy(EntityProxyMixin, CoverEntity):
             if source_state is not None
             else None
         )
-        try:
-            translation_key = f"cover_proxy_{CoverDeviceClass(device_class).value}"
-        except (TypeError, ValueError):
-            translation_key = "cover_proxy"
+        if (
+            runtime.config.get(CONF_SHUTTER_COVER_ENTITY)
+            and not runtime.config.get(CONF_COVER_ENTITY)
+        ):
+            translation_key = "cover_proxy_shutter"
+        else:
+            try:
+                translation_key = (
+                    f"cover_proxy_{CoverDeviceClass(device_class).value}"
+                )
+            except (TypeError, ValueError):
+                translation_key = "cover_proxy"
         self._init_proxy(
             runtime,
             entry,

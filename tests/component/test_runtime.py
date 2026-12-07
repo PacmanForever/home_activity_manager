@@ -5413,6 +5413,60 @@ async def test_cover_proxy_fallback_uses_source_device_class(
 
 
 @pytest.mark.asyncio
+async def test_associated_shutter_cover_proxy_uses_shutter_name(
+    hass, enable_custom_integrations
+):
+    hass.config.language = "ca"
+    source_config_entry = MockConfigEntry(domain="cover_source")
+    source_config_entry.add_to_hass(hass)
+    source_device = dr.async_get(hass).async_get_or_create(
+        config_entry_id=source_config_entry.entry_id,
+        identifiers={(source_config_entry.domain, "window_shutter")},
+        name="Physical shutter",
+    )
+    source_entity = er.async_get(hass).async_get_or_create(
+        "cover",
+        source_config_entry.domain,
+        "window_shutter",
+        config_entry=source_config_entry,
+        device_id=source_device.id,
+    )
+    hass.states.async_set(source_entity.entity_id, "closed")
+    running_entity_id = "binary_sensor.window_contact"
+    hass.states.async_set(running_entity_id, "off")
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data={
+            CONF_APPLIANCE_TYPE: "opening",
+            CONF_APPLIANCE_CLASS: "window",
+            CONF_RUNNING_ENTITY: running_entity_id,
+            CONF_SHUTTER_COVER_ENTITY: source_entity.entity_id,
+            "name": "Window",
+        },
+    )
+    entry.add_to_hass(hass)
+
+    assert await hass.config_entries.async_setup(entry.entry_id)
+
+    proxy_id = er.async_get(hass).async_get_entity_id(
+        "cover", DOMAIN, f"{entry.entry_id}_cover_proxy"
+    )
+    assert proxy_id is not None
+    proxy = er.async_get(hass).async_get(proxy_id)
+    assert proxy.translation_key == "cover_proxy_shutter"
+    assert proxy.original_name == "Persiana (HAM Proxy)"
+    assert (
+        hass.states.get(proxy_id)
+        .attributes["friendly_name"]
+        .endswith("Persiana (HAM Proxy)")
+    )
+    assert er.async_get(hass).async_get(source_entity.entity_id).device_id == (
+        source_device.id
+    )
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.asyncio
 async def test_unavailable_alarm_inputs_pause_without_clearing_or_false_alarm(
     hass, monkeypatch
 ):
