@@ -840,6 +840,7 @@ APPLIANCE_PROFILES.update(
             ),
             parameter_groups=(),
             action_groups=(
+                "alarm_arming",
                 "alarm_armed",
                 "alarm_disarmed",
                 "alarm_triggered",

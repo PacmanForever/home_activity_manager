@@ -24,11 +24,16 @@ from homeassistant.const import UnitOfPower
 from homeassistant.core import CoreState, EVENT_HOMEASSISTANT_STARTED
 from homeassistant.helpers import area_registry as ar, device_registry as dr, entity_registry as er
 from homeassistant.helpers.issue_registry import async_get as async_get_issue_registry
+from homeassistant.helpers.translation import (
+    async_get_translations,
+    async_translate_state,
+)
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 from pytest_homeassistant_custom_component.plugins import enable_custom_integrations
 
 from custom_components.home_activity_manager.const import (
+    CONF_ALARM_ARMING_ACTIONS,
     CONF_ALARM_ARMED_ACTIONS,
     CONF_ALARM_CONTROL_PANEL_ENTITY,
     CONF_ALARM_DISARMED_ACTIONS,
@@ -4299,6 +4304,7 @@ async def test_alarm_control_panel_tracks_armed_period_and_trigger_action(
         CONF_APPLIANCE_TYPE: "alarm_control_panel",
         CONF_APPLIANCE_CLASS: "alarm_system",
         CONF_ALARM_CONTROL_PANEL_ENTITY: panel_entity,
+        CONF_ALARM_ARMING_ACTIONS: [{"action": "test.alarm_arming"}],
         CONF_ALARM_ARMED_ACTIONS: [{"action": "test.alarm_armed"}],
         CONF_ALARM_DISARMED_ACTIONS: [{"action": "test.alarm_disarmed"}],
         CONF_ALARM_TRIGGERED_ACTIONS: [{"action": "test.alarm_triggered"}],
@@ -4327,6 +4333,7 @@ async def test_alarm_control_panel_tracks_armed_period_and_trigger_action(
     await hass.async_block_till_done()
     assert runtime.detector.is_running
     assert runtime.detector.cycle_started_at == cycle_started_at
+    assert actions == [CONF_ALARM_ARMED_ACTIONS, CONF_ALARM_ARMING_ACTIONS]
 
     hass.states.async_set(panel_entity, "unknown")
     await hass.async_block_till_done()
@@ -4337,14 +4344,18 @@ async def test_alarm_control_panel_tracks_armed_period_and_trigger_action(
     hass.states.async_set(panel_entity, "armed_home")
     await hass.async_block_till_done()
     assert runtime.detector.cycle_started_at == cycle_started_at
-    assert actions == [CONF_ALARM_ARMED_ACTIONS]
+    assert actions == [CONF_ALARM_ARMED_ACTIONS, CONF_ALARM_ARMING_ACTIONS]
 
     current_time[0] += timedelta(seconds=3)
     hass.states.async_set(panel_entity, "triggered")
     await hass.async_block_till_done()
     assert runtime.detector.is_running
     assert runtime.alarm_is_armed is False
-    assert actions == [CONF_ALARM_ARMED_ACTIONS, CONF_ALARM_TRIGGERED_ACTIONS]
+    assert actions == [
+        CONF_ALARM_ARMED_ACTIONS,
+        CONF_ALARM_ARMING_ACTIONS,
+        CONF_ALARM_TRIGGERED_ACTIONS,
+    ]
 
     current_time[0] += timedelta(seconds=2)
     hass.states.async_set(panel_entity, "disarmed")
@@ -4353,6 +4364,7 @@ async def test_alarm_control_panel_tracks_armed_period_and_trigger_action(
     assert runtime.detector.last_cycle_duration == timedelta(seconds=9)
     assert actions == [
         CONF_ALARM_ARMED_ACTIONS,
+        CONF_ALARM_ARMING_ACTIONS,
         CONF_ALARM_TRIGGERED_ACTIONS,
         CONF_ALARM_DISARMED_ACTIONS,
     ]
@@ -4364,10 +4376,73 @@ async def test_alarm_control_panel_tracks_armed_period_and_trigger_action(
     assert restored.detector.last_cycle_duration == timedelta(seconds=9)
     assert actions == [
         CONF_ALARM_ARMED_ACTIONS,
+        CONF_ALARM_ARMING_ACTIONS,
         CONF_ALARM_TRIGGERED_ACTIONS,
         CONF_ALARM_DISARMED_ACTIONS,
     ]
     await restored.async_unload()
+
+
+@pytest.mark.asyncio
+async def test_alarm_arming_action_runs_on_panel_transition_only(
+    hass, monkeypatch
+):
+    panel_entity = "alarm_control_panel.home_alarm"
+    local_action = {"action": "test.local_alarm_arming"}
+    group_action = {"action": "test.group_alarm_arming"}
+    config = {
+        CONF_APPLIANCE_TYPE: "alarm_control_panel",
+        CONF_APPLIANCE_CLASS: "alarm_system",
+        CONF_ALARM_CONTROL_PANEL_ENTITY: panel_entity,
+        CONF_ALARM_ARMING_ACTIONS: [local_action],
+        "name": "Home alarm",
+    }
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data={"category": "security"},
+        options={CONF_GROUP_ACTIONS: {CONF_ALARM_ARMING_ACTIONS: [group_action]}},
+    )
+    entry.add_to_hass(hass)
+    hass.states.async_set(panel_entity, "arming")
+    runtime = ApplianceRuntime(hass, entry, config)
+    executed: list[str] = []
+
+    class FakeScript:
+        def __init__(self, _hass, sequence, _name, _domain, **_kwargs):
+            self.action = sequence[0]["action"]
+
+        async def async_run(self, **_kwargs):
+            executed.append(self.action)
+
+    monkeypatch.setattr(runtime_module, "Script", FakeScript)
+    await runtime.async_setup()
+    assert executed == []
+
+    hass.states.async_set(panel_entity, "disarmed")
+    await hass.async_block_till_done()
+    assert executed == []
+
+    hass.states.async_set(panel_entity, "arming")
+    await hass.async_block_till_done()
+    assert executed == ["test.group_alarm_arming", "test.local_alarm_arming"]
+
+    hass.states.async_set(panel_entity, "arming")
+    await hass.async_block_till_done()
+    assert executed == ["test.group_alarm_arming", "test.local_alarm_arming"]
+
+    hass.states.async_set(panel_entity, "armed_away")
+    await hass.async_block_till_done()
+    assert executed == ["test.group_alarm_arming", "test.local_alarm_arming"]
+
+    hass.states.async_set(panel_entity, "arming")
+    await hass.async_block_till_done()
+    assert executed == [
+        "test.group_alarm_arming",
+        "test.local_alarm_arming",
+        "test.group_alarm_arming",
+        "test.local_alarm_arming",
+    ]
+    await runtime.async_unload()
 
 
 @pytest.mark.asyncio
@@ -4591,6 +4666,20 @@ async def test_alarm_control_panel_exposes_proxy_with_alarm_entities(
     )
     assert hass.states.get(armed_entity_id).state == "on"
     assert hass.states.get(alarm_state_entity_id).state == "armed_away"
+    assert registry.async_get(alarm_state_entity_id).translation_key == "alarm_state"
+    for language, expected_state in (
+        ("en", "Armed away"),
+        ("es", "Armada ausente"),
+        ("ca", "Activada, mode fora"),
+    ):
+        hass.config.language = language
+        await async_get_translations(hass, language, "entity", {DOMAIN})
+        assert (
+            async_translate_state(
+                hass, "armed_away", "sensor", DOMAIN, "alarm_state", None
+            )
+            == expected_state
+        )
     assert registry.async_get(duration_entity_id).translation_key == (
         "alarm_armed_duration"
     )

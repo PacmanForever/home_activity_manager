@@ -165,9 +165,9 @@ The generic appliance profile requires a switch as its activity source; optional
 
 ### Security
 
-The alarm system can use either a required switch or an existing `alarm_control_panel` as its activity source; it has no power or energy inputs. Both modes expose an **Armed** binary sensor and the duration of the last armed period. Panel mode also exposes the panel's current **Alarm state** and a native control entity on the managed device. If the source panel has no device, it is associated directly; if it already belongs to a device, that association is preserved and a controllable proxy mirrors its state and supported actions. The original panel remains intact. `armed_*` states mean armed; `triggered` keeps the active period open but is not reported as armed; `disarmed` ends the period. Panel transitions such as arming or disarming, and unknown or unavailable states, do not create false cycle boundaries.
+The alarm system can use either a required switch or an existing `alarm_control_panel` as its activity source; it has no power or energy inputs. Both modes expose an **Armed** binary sensor and the duration of the last armed period. Panel mode also exposes the panel's current **Alarm state** and a native control entity on the managed device. Standard alarm states are translated for display, while their canonical values (such as `armed_away`) remain unchanged for automations. If the source panel has no device, it is associated directly; if it already belongs to a device, that association is preserved and a controllable proxy mirrors its state and supported actions. The original panel remains intact. `armed_*` states mean armed; `triggered` keeps the active period open but is not reported as armed; `disarmed` ends the period. Panel transitions such as arming or disarming, and unknown or unavailable states, do not create false cycle boundaries.
 
-The switch profile follows `on` as armed and `off` as disarmed and exposes the selected switch on the managed device. Both profiles support actions when armed and disarmed; panel mode additionally supports an action when the alarm becomes triggered. Initial states do not fire armed/disarmed actions.
+The switch profile follows `on` as armed and `off` as disarmed and exposes the selected switch on the managed device. Both profiles support actions when armed and disarmed; panel mode additionally supports actions when it enters `arming` and when the alarm becomes triggered. The arming action runs once per transition into `arming`; initial states do not fire it or the armed/disarmed actions.
 
 ### Deliveries
 
@@ -225,7 +225,7 @@ For example, the shared switch-off action runs immediately for each appliance wh
 | Deliveries | Arrival, collection reminder, collected |
 | Large appliances | Activity starts, activity ends, maximum runtime, pending unload, emptied, switch off, door-open alarm |
 | Animal care | Activity starts, activity ends |
-| Security | Alarm armed, alarm disarmed, alarm triggered (alarm control panel only) |
+| Security | Alarm arming, alarm armed, alarm disarmed, alarm triggered (alarm control panel only) |
 | Openings | Activity starts, activity ends, lock locked, lock unlocked, shutter open, shutter closed |
 | Sun protection | Activity starts, activity ends |
 | Electronics | Activity starts, activity ends |

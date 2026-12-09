@@ -24,6 +24,7 @@ from custom_components.home_activity_manager.config_flow import (
 )
 from custom_components.home_activity_manager import device as device_module
 from custom_components.home_activity_manager.const import (
+    CONF_ALARM_ARMING_ACTIONS,
     CONF_ALARM_ARMED_ACTIONS,
     CONF_ALARM_DISARMED_ACTIONS,
     CONF_ALARM_REPEAT_COUNT,
@@ -1311,6 +1312,7 @@ async def test_every_profile_supports_config_entry_crud(
         "lock_unlocked": CONF_LOCK_UNLOCKED_ACTIONS,
         "shutter_open": CONF_SHUTTER_OPEN_ACTIONS,
         "shutter_close": CONF_SHUTTER_CLOSE_ACTIONS,
+        "alarm_arming": CONF_ALARM_ARMING_ACTIONS,
         "alarm_armed": CONF_ALARM_ARMED_ACTIONS,
         "alarm_disarmed": CONF_ALARM_DISARMED_ACTIONS,
         "alarm_triggered": CONF_ALARM_TRIGGERED_ACTIONS,
