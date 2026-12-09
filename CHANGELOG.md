@@ -7,10 +7,12 @@
 ### Changed
 
 - Translate standard alarm state labels in Home Assistant while retaining canonical state values for automations.
+- Add local and shared alarm-arming actions for alarm-control-panel profiles, triggered when the panel enters `arming`.
 
 ### Tests
 
 - Verify translated alarm-state labels in English, Spanish, and Catalan while the entity retains the original state value.
+- Verify arming actions fire on panel transitions, remain silent on initial state, and run shared actions before local actions.
 
 ## v0.9.79 - 2026-12-09
 

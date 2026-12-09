@@ -24,6 +24,7 @@ CONF_ALARM_CONTROL_PANEL_ENTITY = "alarm_control_panel_entity"
 CONF_MAIL_MOTION_ENTITY = "mail_motion_entity"
 CONF_MAIL_SLOT_ENTITY = "mail_slot_entity"
 CONF_MAIL_ARRIVAL_ACTIONS = "mail_arrival_actions"
+CONF_ALARM_ARMING_ACTIONS = "alarm_arming_actions"
 CONF_ALARM_ARMED_ACTIONS = "alarm_armed_actions"
 CONF_ALARM_DISARMED_ACTIONS = "alarm_disarmed_actions"
 CONF_ALARM_TRIGGERED_ACTIONS = "alarm_triggered_actions"
@@ -70,6 +71,7 @@ ACTION_GROUP_CONFIG_KEYS = {
 	"lock_unlocked": CONF_LOCK_UNLOCKED_ACTIONS,
 	"shutter_open": CONF_SHUTTER_OPEN_ACTIONS,
 	"shutter_close": CONF_SHUTTER_CLOSE_ACTIONS,
+	"alarm_arming": CONF_ALARM_ARMING_ACTIONS,
 	"alarm_armed": CONF_ALARM_ARMED_ACTIONS,
 	"alarm_disarmed": CONF_ALARM_DISARMED_ACTIONS,
 	"alarm_triggered": CONF_ALARM_TRIGGERED_ACTIONS,

@@ -58,6 +58,7 @@ from .const import (
     CONF_APPLIANCE_CLASS,
     CONF_APPLIANCE_TYPE,
     CONF_ALARM_CONTROL_PANEL_ENTITY,
+    CONF_ALARM_ARMING_ACTIONS,
     CONF_ALARM_ARMED_ACTIONS,
     CONF_ALARM_DISARMED_ACTIONS,
     CONF_ALARM_TRIGGERED_ACTIONS,
@@ -845,6 +846,14 @@ class ApplianceRuntime:
             else:
                 self.alarm_is_armed = None
                 activity_value = None
+
+        if (
+            value == "arming"
+            and previous_state != "arming"
+            and not initialize
+            and "alarm_arming" in self.profile.action_groups
+        ):
+            self._queue_actions(CONF_ALARM_ARMING_ACTIONS, source_entity_id)
 
         if (
             is_armed

@@ -172,7 +172,12 @@ class ConfigFlowSchemaTests(unittest.TestCase):
         )
         self.assertEqual(
             get_group_action_groups("security"),
-            ("alarm_armed", "alarm_disarmed", "alarm_triggered"),
+            (
+                "alarm_armed",
+                "alarm_disarmed",
+                "alarm_arming",
+                "alarm_triggered",
+            ),
         )
 
     def test_group_actions_include_hooks_from_heterogeneous_profiles(self) -> None:
