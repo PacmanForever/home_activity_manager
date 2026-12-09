@@ -30,6 +30,7 @@ from .runtime import (
 )
 
 PLATFORMS = [
+	Platform.ALARM_CONTROL_PANEL,
 	Platform.CLIMATE,
 	Platform.FAN,
 	Platform.MEDIA_PLAYER,
@@ -103,7 +104,8 @@ def _async_make_proxy_entities_visible(
 	for entity in er.async_entries_for_config_entry(entity_registry, entry.entry_id):
 		if (
 			entity.domain in (
-				"climate", "cover", "lock", "media_player", "fan", "vacuum"
+				"alarm_control_panel", "climate", "cover", "lock",
+				"media_player", "fan", "vacuum"
 			)
 			and entity.unique_id.endswith(f"_{entity.domain}_proxy")
 			and entity.hidden_by == er.RegistryEntryHider.INTEGRATION

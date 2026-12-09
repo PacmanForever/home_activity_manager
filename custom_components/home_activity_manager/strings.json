@@ -398,6 +398,7 @@
       "cover_proxy_window": {"name": "Window (HAM Proxy)"}
     },
     "lock": {"lock_proxy": {"name": "Lock (HAM Proxy)"}},
+    "alarm_control_panel": {"alarm_control_panel_proxy": {"name": "Alarm control panel (HAM Proxy)"}},
     "sensor": {
       "power": {"name": "Current Power"},
       "illuminance": {"name": "Light level"},
