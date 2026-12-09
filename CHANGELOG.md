@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+## v0.9.78 - 2026-12-09
+
+### Added
+
+- Add the Security group with alarm profiles based on a switch or an `alarm_control_panel`, armed-state and duration sensors, and armed/disarmed/triggered actions.
+
+### Changed
+
+- Associate an unassigned native alarm control panel with its managed alarm device while preserving any existing device association and avoiding a proxy.
+
+### Tests
+
+- Verify alarm state transitions, actions, panel source association, profile CRUD, translations, and the 95% combined coverage gate.
+
 ## v0.9.77 - 2026-12-07
 
 ### Fixed

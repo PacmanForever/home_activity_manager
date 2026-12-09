@@ -70,6 +70,7 @@ from .const import (
     CONF_PH_ENTITY,
     CONF_WATER_LEVEL_ENTITY,
     CONF_RUNNING_ENTITY,
+    CONF_ALARM_CONTROL_PANEL_ENTITY,
     CONF_START_ACTIONS,
     CONF_START_DURATION_SECONDS,
     CONF_START_POWER_W,
@@ -112,6 +113,7 @@ _ENTRY_DATA_KEYS = {
     CONF_SHUTTER_COVER_ENTITY,
     CONF_LOCK_ENTITY,
     CONF_RUNNING_ENTITY,
+    CONF_ALARM_CONTROL_PANEL_ENTITY,
     CONF_DOOR_ENTITY,
     CONF_PLUG_ENTITY,
     CONF_MAIL_MOTION_ENTITY,
@@ -872,6 +874,7 @@ def _entry_data(values: dict[str, Any]) -> dict[str, Any]:
         "running_sensor": CONF_RUNNING_ENTITY,
         "mail_motion": CONF_MAIL_MOTION_ENTITY,
         "mail_slot": CONF_MAIL_SLOT_ENTITY,
+        "alarm_control_panel": CONF_ALARM_CONTROL_PANEL_ENTITY,
     }
     for source, key in source_keys.items():
         if source not in profile.detection_sources and not any(
@@ -1288,6 +1291,13 @@ class ApplianceCycleMonitorConfigFlow(ConfigFlow, domain=DOMAIN):
     async_step_activity_mode_refrigeration = async_step_activity_mode
     async_step_activity_mode_electronics = async_step_activity_mode
     async_step_activity_mode_small_appliances = async_step_activity_mode
+    async_step_activity_mode_security = async_step_activity_mode
+    async_step_sensors_alarm_switch = async_step_sensors
+    async_step_parameters_alarm_switch = async_step_parameters
+    async_step_actions_alarm_switch = async_step_actions
+    async_step_sensors_alarm_control_panel = async_step_sensors
+    async_step_parameters_alarm_control_panel = async_step_parameters
+    async_step_actions_alarm_control_panel = async_step_actions
     async_step_sensors_screen_switch = async_step_sensors
     async_step_parameters_screen_switch = async_step_parameters
     async_step_actions_screen_switch = async_step_actions
@@ -1983,6 +1993,13 @@ class ApplianceCycleMonitorOptionsFlow(OptionsFlow):
     async_step_activity_mode_refrigeration = async_step_activity_mode
     async_step_activity_mode_electronics = async_step_activity_mode
     async_step_activity_mode_small_appliances = async_step_activity_mode
+    async_step_activity_mode_security = async_step_activity_mode
+    async_step_sensors_alarm_switch = async_step_sensors
+    async_step_parameters_alarm_switch = async_step_parameters
+    async_step_actions_alarm_switch = async_step_actions
+    async_step_sensors_alarm_control_panel = async_step_sensors
+    async_step_parameters_alarm_control_panel = async_step_parameters
+    async_step_actions_alarm_control_panel = async_step_actions
     async_step_sensors_screen_switch = async_step_sensors
     async_step_parameters_screen_switch = async_step_parameters
     async_step_actions_screen_switch = async_step_actions

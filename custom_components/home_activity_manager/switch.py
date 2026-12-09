@@ -11,6 +11,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import CONF_PLUG_ENTITY, DOMAIN
+from .const import CONF_APPLIANCE_CLASS
 from .device import appliance_device_info
 from .entity_proxy import (
     use_source_entity_on_appliance,
@@ -24,13 +25,17 @@ class AppliancePlugSwitch(EnglishEntityIdMixin, SwitchEntity):
 
     _attr_has_entity_name = False
     _attr_should_poll = False
-    _attr_translation_key = "plug"
 
     def __init__(self, runtime: ApplianceRuntime, entry: ConfigEntry) -> None:
         self._runtime = runtime
         self._entity_id = runtime.config[CONF_PLUG_ENTITY]
         self._attr_unique_id = (
             f"{getattr(runtime, 'appliance_id', entry.entry_id)}_plug"
+        )
+        self._attr_translation_key = (
+            "alarm_switch"
+            if runtime.config.get(CONF_APPLIANCE_CLASS) == "alarm_system"
+            else "plug"
         )
         self._set_english_entity_id("plug")
         self._attr_has_entity_name = True
@@ -50,7 +55,13 @@ class AppliancePlugSwitch(EnglishEntityIdMixin, SwitchEntity):
     def icon(self) -> str:
         """Reflect whether the selected smart plug is on or off."""
         if not self.available or self.is_on is None:
-            return "mdi:power-plug-off-outline"
+            return (
+                "mdi:shield-outline"
+                if self._runtime.config.get(CONF_APPLIANCE_CLASS) == "alarm_system"
+                else "mdi:power-plug-off-outline"
+            )
+        if self._runtime.config.get(CONF_APPLIANCE_CLASS) == "alarm_system":
+            return "mdi:shield-lock" if self.is_on else "mdi:shield-off-outline"
         return "mdi:power-plug" if self.is_on else "mdi:power-plug-off"
 
     @property

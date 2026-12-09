@@ -38,6 +38,13 @@
       "activity_mode_mailbox": {"title": "Mailbox detection mode", "data": {"activity_mode": "How this mailbox detects incoming mail"}, "data_description": {"activity_mode": "Choose the dedicated arrival sensor for this mailbox."}},
       "activity_mode_refrigerator": {"title": "Refrigerator detection mode", "data": {"activity_mode": "How this refrigerator detects activity"}, "data_description": {"activity_mode": "Choose the dedicated detection method for this refrigerator."}},
       "activity_mode_electronics": {"title": "Electronics detection mode", "data": {"activity_mode": "How this device detects activity"}},
+      "activity_mode_security": {"title": "Alarm detection mode", "data": {"activity_mode": "How this alarm system detects its armed state"}, "data_description": {"activity_mode": "Choose a switch or an alarm control panel as the activity source."}},
+      "sensors_alarm_switch": {"title": "Alarm switch sensors", "data": {"alarm_switch_entity": "Activity switch (required)"}},
+      "parameters_alarm_switch": {"title": "Alarm parameters", "data": {}},
+      "actions_alarm_switch": {"title": "Alarm actions", "data": {"alarm_armed_actions": "Actions when the alarm is armed (optional)", "alarm_disarmed_actions": "Actions when the alarm is disarmed (optional)"}},
+      "sensors_alarm_control_panel": {"title": "Alarm control panel sensors", "data": {"alarm_control_panel_entity": "Alarm control panel (required)"}},
+      "parameters_alarm_control_panel": {"title": "Alarm parameters", "data": {}},
+      "actions_alarm_control_panel": {"title": "Alarm actions", "data": {"alarm_armed_actions": "Actions when the alarm is armed (optional)", "alarm_disarmed_actions": "Actions when the alarm is disarmed (optional)", "alarm_triggered_actions": "Actions when the alarm is triggered (optional)"}},
       "activity_mode_small_appliances": {"title": "Small appliance detection mode", "data": {"activity_mode": "How this small appliance detects activity"}, "data_description": {"activity_mode": "Choose the switch or vacuum entity used as the activity source."}},
       "sensors_screen_switch": {"title": "Screen (switch) sensors", "data": {"screen_switch_plug_entity": "Activity switch (required)", "screen_switch_power_entity": "Power sensor in watts (optional)", "screen_switch_energy_entity": "Cumulative energy sensor (optional)"}},
       "sensors_screen_media_player": {"title": "Screen (media player) sensors", "data": {"screen_media_player_entity": "Media player (required)", "screen_media_player_power_entity": "Power sensor in watts (optional)", "screen_media_player_energy_entity": "Cumulative energy sensor (optional)"}},
@@ -167,11 +174,18 @@
       "group_actions": {
         "title": "Group actions",
         "description": "Shared actions run separately for each device, before its local actions. See the README for group-action setup and examples.",
-        "data": {"start_actions": "Actions when activity starts (optional)", "finish_actions": "Actions when activity ends (optional)", "max_runtime_actions": "Actions when maximum runtime is exceeded (optional)", "pending_actions": "Actions while waiting to unload or collect (optional)", "emptied_actions": "Actions when contents are removed or collected (optional)", "door_open_actions": "Actions while a refrigerator or freezer door-open alarm is active (optional)", "compressor_inactive_actions": "Actions while the compressor-inactive alarm is active (optional)", "plug_off_actions": "Actions while the switch is off (optional)", "lock_locked_actions": "Actions when an opening's lock locks (optional)", "lock_unlocked_actions": "Actions when an opening's lock unlocks (optional)", "shutter_open_actions": "Actions when an associated shutter opens (optional)", "shutter_close_actions": "Actions when an associated shutter closes (optional)"},
+        "data": {"start_actions": "Actions when activity starts (optional)", "finish_actions": "Actions when activity ends (optional)", "max_runtime_actions": "Actions when maximum runtime is exceeded (optional)", "pending_actions": "Actions while waiting to unload or collect (optional)", "emptied_actions": "Actions when contents are removed or collected (optional)", "door_open_actions": "Actions while a refrigerator or freezer door-open alarm is active (optional)", "compressor_inactive_actions": "Actions while the compressor-inactive alarm is active (optional)", "plug_off_actions": "Actions while the switch is off (optional)", "lock_locked_actions": "Actions when an opening's lock locks (optional)", "lock_unlocked_actions": "Actions when an opening's lock unlocks (optional)", "shutter_open_actions": "Actions when an associated shutter opens (optional)", "shutter_close_actions": "Actions when an associated shutter closes (optional)", "alarm_armed_actions": "Actions when an alarm system is armed (optional)", "alarm_disarmed_actions": "Actions when an alarm system is disarmed (optional)", "alarm_triggered_actions": "Actions when an alarm system is triggered (optional)"},
         "data_description": {"start_actions": "Runs when this appliance's own activity source confirms activity. Any applicable detection thresholds or confirmation times are configured for that appliance.", "finish_actions": "Runs when this appliance's own activity source confirms activity has ended. Any applicable detection thresholds or confirmation times are configured for that appliance.", "max_runtime_actions": "Runs once when this appliance exceeds its configured maximum runtime. Without a maximum runtime, this hook does not run.", "pending_actions": "This appliance's reminder delay, interval, and additional-repeat limit control the schedule. The first run is not counted as a repeat. Three additional repeats allow up to four runs.", "emptied_actions": "Runs when this appliance's pending contents are cleared, such as by opening its door or using the clear control.", "door_open_actions": "This appliance's door-alarm delay, repeat interval, and additional-repeat limit control the schedule. The first run is not counted as a repeat.", "compressor_inactive_actions": "This appliance's compressor-alarm delay, repeat interval, and additional-repeat limit control the schedule. The first run is not counted as a repeat.", "plug_off_actions": "Runs immediately when this appliance's switch is switched off. Its own repeat interval and additional-repeat limit control later runs. The first run is not counted as a repeat.", "lock_locked_actions": "Runs when this opening's lock changes to locked.", "lock_unlocked_actions": "Runs when this opening's lock changes to unlocked.", "shutter_open_actions": "Runs when this associated shutter reaches the open state.", "shutter_close_actions": "Runs when this associated shutter reaches the closed state."}
       },
       "edit_appliance": {"title": "Edit device", "data": {"name": "Name shown for this device", "appliance_group": "Device group", "appliance_class": "Device class", "activity_mode": "Activity detection method"}},
       "activity_mode_electronics": {"title": "Electronics detection mode", "data": {"activity_mode": "How this device detects activity"}},
+      "activity_mode_security": {"title": "Alarm detection mode", "data": {"activity_mode": "How this alarm system detects its armed state"}, "data_description": {"activity_mode": "Choose a switch or an alarm control panel as the activity source."}},
+      "sensors_alarm_switch": {"title": "Alarm switch sensors", "data": {"alarm_switch_entity": "Activity switch (required)"}},
+      "parameters_alarm_switch": {"title": "Alarm parameters", "data": {}},
+      "actions_alarm_switch": {"title": "Alarm actions", "data": {"alarm_armed_actions": "Actions when the alarm is armed (optional)", "alarm_disarmed_actions": "Actions when the alarm is disarmed (optional)"}},
+      "sensors_alarm_control_panel": {"title": "Alarm control panel sensors", "data": {"alarm_control_panel_entity": "Alarm control panel (required)"}},
+      "parameters_alarm_control_panel": {"title": "Alarm parameters", "data": {}},
+      "actions_alarm_control_panel": {"title": "Alarm actions", "data": {"alarm_armed_actions": "Actions when the alarm is armed (optional)", "alarm_disarmed_actions": "Actions when the alarm is disarmed (optional)", "alarm_triggered_actions": "Actions when the alarm is triggered (optional)"}},
       "activity_mode_small_appliances": {"title": "Small appliance detection mode", "data": {"activity_mode": "How this small appliance detects activity"}, "data_description": {"activity_mode": "Choose the switch or vacuum entity used as the activity source."}},
       "sensors_screen_switch": {"title": "Screen (switch) sensors", "data": {"screen_switch_plug_entity": "Activity switch (required)", "screen_switch_power_entity": "Power sensor in watts (optional)", "screen_switch_energy_entity": "Cumulative energy sensor (optional)"}},
       "sensors_screen_media_player": {"title": "Screen (media player) sensors", "data": {"screen_media_player_entity": "Media player (required)", "screen_media_player_power_entity": "Power sensor in watts (optional)", "screen_media_player_energy_entity": "Cumulative energy sensor (optional)"}},
@@ -300,8 +314,8 @@
   },
   "selector": {
     "appliance_action": {"options": {"edit": "Edit device", "remove": "Remove device", "group_actions": "Configure group actions", "add": "Add a device"}},
-    "appliance_group": {"options": {"climate": "Climate control", "large_appliances": "Large appliances", "animal_care": "Animal care", "openings": "Openings", "sun_protection": "Sun protection", "deliveries": "Deliveries", "electronics": "Electronics", "small_appliances": "Small appliances"}},
-    "appliance_class": {"options": {"air_conditioner": "Air conditioner", "fan": "Fan", "thermostat": "Thermostat", "washer": "Washer", "dryer": "Dryer", "dishwasher": "Dishwasher", "door": "Door", "sliding_door": "Sliding", "window": "Window", "access": "Access (garage, shop, warehouse, etc.)", "blind": "Blind", "awning": "Awning", "mailbox": "Mailbox", "refrigerator": "Refrigerator", "freezer": "Freezer", "aquarium": "Aquarium", "opening": "Opening", "sun_protection": "Sun protection", "screen": "Screen", "av_equipment": "AV equipment", "console": "Console", "computer": "Computer", "generic": "Generic appliance", "robot_vacuum": "Robot vacuum"}},
+    "appliance_group": {"options": {"climate": "Climate control", "large_appliances": "Large appliances", "animal_care": "Animal care", "openings": "Openings", "sun_protection": "Sun protection", "deliveries": "Deliveries", "electronics": "Electronics", "small_appliances": "Small appliances", "security": "Security"}},
+    "appliance_class": {"options": {"air_conditioner": "Air conditioner", "fan": "Fan", "thermostat": "Thermostat", "washer": "Washer", "dryer": "Dryer", "dishwasher": "Dishwasher", "door": "Door", "sliding_door": "Sliding", "window": "Window", "access": "Access (garage, shop, warehouse, etc.)", "blind": "Blind", "awning": "Awning", "mailbox": "Mailbox", "refrigerator": "Refrigerator", "freezer": "Freezer", "aquarium": "Aquarium", "opening": "Opening", "sun_protection": "Sun protection", "screen": "Screen", "av_equipment": "AV equipment", "console": "Console", "computer": "Computer", "generic": "Generic appliance", "robot_vacuum": "Robot vacuum", "alarm_system": "Alarm system"}},
     "appliance_category": {
       "options": {"thermostat": "Thermostat", "dryer": "Dryer", "mailbox": "Mailbox", "refrigerator": "Refrigerator", "washer": "Washer", "dishwasher": "Dishwasher", "opening": "Opening", "access": "Access", "sun_protection": "Sun protection"}
     },
@@ -327,6 +341,7 @@
     "activity_mode_access": {"options": {"running_sensor": "Activity detection with a contact sensor", "cover": "Activity detection with a cover entity"}},
     "activity_mode_sun_protection": {"options": {"running_sensor": "Activity detection with a contact sensor", "cover": "Activity detection with a cover entity"}},
     "activity_mode_electronics": {"options": {"smart_plug": "Activity detection with a switch", "media_player": "Activity detection with a media player"}},
+    "activity_mode_security": {"options": {"smart_plug": "Activity detection with a switch", "alarm_control_panel": "Activity detection with an alarm control panel"}},
     "appliance_type": {
       "options": {
         "access_contact": "Access (contact sensor)",
@@ -358,7 +373,9 @@
         "av_equipment_switch": "AV equipment (switch)",
         "av_equipment_media_player": "AV equipment (media player)",
         "console_switch": "Console (switch)",
-        "computer_switch": "Computer (switch)"
+        "computer_switch": "Computer (switch)",
+        "alarm_switch": "Alarm system (switch)",
+        "alarm_control_panel": "Alarm system (alarm control panel)"
       }
     }
   },
@@ -393,6 +410,8 @@
       "proxy_water_level": {"name": "Water level (HAM Proxy)"},
       "total_energy": {"name": "Energy consumed"},
       "last_cycle_duration": {"name": "Last cycle duration"},
+      "alarm_armed_duration": {"name": "Duration of the last armed period"},
+      "alarm_state": {"name": "Alarm state"},
       "last_cycle_energy": {"name": "Energy consumed in the last cycle"},
       "door_open_duration": {"name": "Duration of the last door opening"},
       "window_open_duration": {"name": "Duration of the last window opening"},
@@ -404,6 +423,7 @@
     },
     "binary_sensor": {
       "running": {"name": "Running"},
+      "armed": {"name": "Armed"},
       "state": {"name": "State"},
       "door_state": {"name": "Door state"},
       "sliding_door_state": {"name": "Sliding state"},
@@ -430,7 +450,8 @@
       "pending_unload": {"name": "Pending to unload"}
     },
     "switch": {
-      "plug": {"name": "Switch (HAM Proxy)"}
+      "plug": {"name": "Switch (HAM Proxy)"},
+      "alarm_switch": {"name": "Alarm switch (HAM Proxy)"}
     },
     "button": {
       "clear_pending": {"name": "Turn off “Pending to unload”"},

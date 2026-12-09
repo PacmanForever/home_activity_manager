@@ -105,6 +105,7 @@ class ConfigFlowSchemaTests(unittest.TestCase):
                 "deliveries",
                 "electronics",
                 "small_appliances",
+                "security",
             },
         )
         mapped_classes = {
@@ -168,6 +169,10 @@ class ConfigFlowSchemaTests(unittest.TestCase):
         self.assertEqual(
             get_group_action_groups("deliveries"),
             ("cycle_start", "cycle_finish", "pending_unload", "emptied"),
+        )
+        self.assertEqual(
+            get_group_action_groups("security"),
+            ("alarm_armed", "alarm_disarmed", "alarm_triggered"),
         )
 
     def test_group_actions_include_hooks_from_heterogeneous_profiles(self) -> None:
@@ -371,9 +376,9 @@ class ConfigFlowSchemaTests(unittest.TestCase):
     def test_group_labels_are_plural_in_all_languages(self) -> None:
         root = Path(__file__).parents[2] / "custom_components" / "home_activity_manager"
         expected = {
-            "en": {"openings": "Openings", "deliveries": "Deliveries", "electronics": "Electronics", "small_appliances": "Small appliances"},
-            "ca": {"openings": "Tancaments", "deliveries": "Lliuraments", "electronics": "Electrònica", "small_appliances": "Petits electrodomèstics"},
-            "es": {"openings": "Aberturas", "deliveries": "Entregas", "electronics": "Electrónica", "small_appliances": "Pequeños electrodomésticos"},
+            "en": {"openings": "Openings", "deliveries": "Deliveries", "electronics": "Electronics", "small_appliances": "Small appliances", "security": "Security"},
+            "ca": {"openings": "Tancaments", "deliveries": "Lliuraments", "electronics": "Electrònica", "small_appliances": "Petits electrodomèstics", "security": "Seguretat"},
+            "es": {"openings": "Aberturas", "deliveries": "Entregas", "electronics": "Electrónica", "small_appliances": "Pequeños electrodomésticos", "security": "Seguridad"},
         }
         self.assertEqual(
             {key: APPLIANCE_GROUP_NAMES[key] for key in expected["en"]},
@@ -553,6 +558,7 @@ class ConfigFlowSchemaTests(unittest.TestCase):
                 "deliveries",
                 "small_appliances",
                 "sun_protection",
+                "security",
                 "openings",
             ],
         )

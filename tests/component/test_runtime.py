@@ -26,8 +26,12 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from pytest_homeassistant_custom_component.plugins import enable_custom_integrations
 
 from custom_components.home_activity_manager.const import (
+    CONF_ALARM_ARMED_ACTIONS,
+    CONF_ALARM_CONTROL_PANEL_ENTITY,
+    CONF_ALARM_DISARMED_ACTIONS,
     CONF_ALARM_REPEAT_COUNT,
     CONF_ALARM_REPEAT_INTERVAL_SECONDS,
+    CONF_ALARM_TRIGGERED_ACTIONS,
     CONF_APPLIANCE_CLASS,
     CONF_APPLIANCE_TYPE,
     CONF_COMPRESSOR_INACTIVE_ACTIONS,
@@ -3140,6 +3144,8 @@ async def test_all_profile_inputs_are_represented_without_reassigning_sources(
             hass.states.async_set(source.entity_id, "closed")
         elif input_config.domain == "lock":
             hass.states.async_set(source.entity_id, "locked")
+        elif input_config.domain == "alarm_control_panel":
+            hass.states.async_set(source.entity_id, "disarmed")
         else:
             hass.states.async_set(source.entity_id, "off")
 
@@ -3152,6 +3158,8 @@ async def test_all_profile_inputs_are_represented_without_reassigning_sources(
     integration_registry = er.async_get(hass)
     if appliance_type.startswith("mailbox_"):
         status_key = "pending_unload"
+    elif appliance_type in ("alarm_switch", "alarm_control_panel"):
+        status_key = "armed"
     elif appliance_type in ("opening", "access_contact", "sun_protection_contact"):
         status_key = None
     else:
@@ -3204,6 +3212,17 @@ async def test_all_profile_inputs_are_represented_without_reassigning_sources(
                 "(HAM Proxy)"
             )
             assert hass.states.get(wrapper_id).attributes["source_entity"] == source_entity_id
+            continue
+
+        if input_config.domain == "alarm_control_panel":
+            assert source.device_id == (
+                device_id if original_device_id is None else original_device_id
+            )
+            assert integration_registry.async_get_entity_id(
+                "alarm_control_panel",
+                DOMAIN,
+                f"{entry.entry_id}_alarm_control_panel_proxy",
+            ) is None
             continue
 
         if not input_config.requires_source_representation:
@@ -4255,6 +4274,252 @@ async def test_plug_off_alarm_fires_immediately_when_setup_starts_off(
     assert actions == [CONF_PLUG_OFF_ACTIONS]
     assert runtime.plug_off_alarm_fired_count == 1
     await runtime.async_unload()
+
+
+@pytest.mark.asyncio
+async def test_alarm_control_panel_tracks_armed_period_and_trigger_action(
+    hass, monkeypatch
+):
+    current_time = [datetime.now(timezone.utc)]
+    monkeypatch.setattr(dt_util, "utcnow", lambda: current_time[0])
+    panel_entity = "alarm_control_panel.home_alarm"
+    config = {
+        CONF_APPLIANCE_TYPE: "alarm_control_panel",
+        CONF_APPLIANCE_CLASS: "alarm_system",
+        CONF_ALARM_CONTROL_PANEL_ENTITY: panel_entity,
+        CONF_ALARM_ARMED_ACTIONS: [{"action": "test.alarm_armed"}],
+        CONF_ALARM_DISARMED_ACTIONS: [{"action": "test.alarm_disarmed"}],
+        CONF_ALARM_TRIGGERED_ACTIONS: [{"action": "test.alarm_triggered"}],
+        "name": "Home alarm",
+    }
+    hass.states.async_set(panel_entity, "disarmed")
+    entry = MockConfigEntry(domain=DOMAIN, data=config)
+    entry.add_to_hass(hass)
+    runtime = ApplianceRuntime(hass, entry, config)
+    actions: list[str] = []
+
+    async def record_action(key: str) -> None:
+        actions.append(key)
+
+    monkeypatch.setattr(runtime, "_run_actions", record_action)
+    await runtime.async_setup()
+
+    current_time[0] += timedelta(seconds=5)
+    hass.states.async_set(panel_entity, "armed_away")
+    await hass.async_block_till_done()
+    cycle_started_at = runtime.detector.cycle_started_at
+    assert runtime.alarm_is_armed is True
+    assert actions == [CONF_ALARM_ARMED_ACTIONS]
+
+    hass.states.async_set(panel_entity, "arming")
+    await hass.async_block_till_done()
+    assert runtime.detector.is_running
+    assert runtime.detector.cycle_started_at == cycle_started_at
+
+    hass.states.async_set(panel_entity, "unknown")
+    await hass.async_block_till_done()
+    assert runtime.detector.is_running
+    assert runtime.detector.cycle_started_at == cycle_started_at
+
+    current_time[0] += timedelta(seconds=4)
+    hass.states.async_set(panel_entity, "armed_home")
+    await hass.async_block_till_done()
+    assert runtime.detector.cycle_started_at == cycle_started_at
+    assert actions == [CONF_ALARM_ARMED_ACTIONS]
+
+    current_time[0] += timedelta(seconds=3)
+    hass.states.async_set(panel_entity, "triggered")
+    await hass.async_block_till_done()
+    assert runtime.detector.is_running
+    assert runtime.alarm_is_armed is False
+    assert actions == [CONF_ALARM_ARMED_ACTIONS, CONF_ALARM_TRIGGERED_ACTIONS]
+
+    current_time[0] += timedelta(seconds=2)
+    hass.states.async_set(panel_entity, "disarmed")
+    await hass.async_block_till_done()
+    assert not runtime.detector.is_running
+    assert runtime.detector.last_cycle_duration == timedelta(seconds=9)
+    assert actions == [
+        CONF_ALARM_ARMED_ACTIONS,
+        CONF_ALARM_TRIGGERED_ACTIONS,
+        CONF_ALARM_DISARMED_ACTIONS,
+    ]
+    await runtime.async_unload()
+    restored = ApplianceRuntime(hass, entry, config)
+    monkeypatch.setattr(restored, "_run_actions", record_action)
+    await restored.async_setup()
+    assert not restored.detector.is_running
+    assert restored.detector.last_cycle_duration == timedelta(seconds=9)
+    assert actions == [
+        CONF_ALARM_ARMED_ACTIONS,
+        CONF_ALARM_TRIGGERED_ACTIONS,
+        CONF_ALARM_DISARMED_ACTIONS,
+    ]
+    await restored.async_unload()
+
+
+@pytest.mark.asyncio
+async def test_alarm_switch_tracks_armed_period_without_initial_actions(
+    hass, monkeypatch
+):
+    current_time = [datetime.now(timezone.utc)]
+    monkeypatch.setattr(dt_util, "utcnow", lambda: current_time[0])
+    plug_entity = "switch.home_alarm"
+    config = {
+        CONF_APPLIANCE_TYPE: "alarm_switch",
+        CONF_APPLIANCE_CLASS: "alarm_system",
+        CONF_PLUG_ENTITY: plug_entity,
+        CONF_ALARM_ARMED_ACTIONS: [{"action": "test.alarm_armed"}],
+        CONF_ALARM_DISARMED_ACTIONS: [{"action": "test.alarm_disarmed"}],
+        "name": "Home alarm",
+    }
+    hass.states.async_set(plug_entity, "off")
+    entry = MockConfigEntry(domain=DOMAIN, data=config)
+    entry.add_to_hass(hass)
+    runtime = ApplianceRuntime(hass, entry, config)
+    actions: list[str] = []
+
+    async def record_action(key: str) -> None:
+        actions.append(key)
+
+    monkeypatch.setattr(runtime, "_run_actions", record_action)
+    await runtime.async_setup()
+    assert actions == []
+
+    current_time[0] += timedelta(seconds=5)
+    hass.states.async_set(plug_entity, "on")
+    await hass.async_block_till_done()
+    assert runtime.detector.is_running
+    assert actions == [CONF_ALARM_ARMED_ACTIONS]
+
+    current_time[0] += timedelta(seconds=8)
+    hass.states.async_set(plug_entity, "off")
+    await hass.async_block_till_done()
+    assert not runtime.detector.is_running
+    assert runtime.detector.last_cycle_duration == timedelta(seconds=8)
+    assert actions == [CONF_ALARM_ARMED_ACTIONS, CONF_ALARM_DISARMED_ACTIONS]
+    await runtime.async_unload()
+
+
+@pytest.mark.asyncio
+async def test_triggered_panel_state_does_not_run_armed_action(hass, monkeypatch):
+    panel_entity = "alarm_control_panel.home_alarm"
+    config = {
+        CONF_APPLIANCE_TYPE: "alarm_control_panel",
+        CONF_APPLIANCE_CLASS: "alarm_system",
+        CONF_ALARM_CONTROL_PANEL_ENTITY: panel_entity,
+        CONF_ALARM_ARMED_ACTIONS: [{"action": "test.alarm_armed"}],
+        CONF_ALARM_DISARMED_ACTIONS: [{"action": "test.alarm_disarmed"}],
+        CONF_ALARM_TRIGGERED_ACTIONS: [{"action": "test.alarm_triggered"}],
+        "name": "Home alarm",
+    }
+    hass.states.async_set(panel_entity, "disarmed")
+    entry = MockConfigEntry(domain=DOMAIN, data=config)
+    entry.add_to_hass(hass)
+    runtime = ApplianceRuntime(hass, entry, config)
+    actions: list[str] = []
+
+    async def record_action(key: str) -> None:
+        actions.append(key)
+
+    monkeypatch.setattr(runtime, "_run_actions", record_action)
+    await runtime.async_setup()
+
+    hass.states.async_set(panel_entity, "triggered")
+    await hass.async_block_till_done()
+    assert runtime.detector.is_running
+    assert runtime.alarm_is_armed is False
+    assert actions == [CONF_ALARM_TRIGGERED_ACTIONS]
+
+    hass.states.async_set(panel_entity, "armed_home")
+    await hass.async_block_till_done()
+    assert runtime.detector.is_running
+    assert runtime.alarm_is_armed is True
+    assert actions == [CONF_ALARM_TRIGGERED_ACTIONS, CONF_ALARM_ARMED_ACTIONS]
+
+    hass.states.async_set(panel_entity, "disarmed")
+    await hass.async_block_till_done()
+    assert actions == [
+        CONF_ALARM_TRIGGERED_ACTIONS,
+        CONF_ALARM_ARMED_ACTIONS,
+        CONF_ALARM_DISARMED_ACTIONS,
+    ]
+    await runtime.async_unload()
+
+
+@pytest.mark.asyncio
+async def test_alarm_control_panel_exposes_only_alarm_entities(
+    hass, enable_custom_integrations
+):
+    appliance_id = "home-alarm"
+    panel_entity = "alarm_control_panel.home_alarm"
+    source_entry = MockConfigEntry(domain="alarm_control_panel_source")
+    source_entry.add_to_hass(hass)
+    source_device = dr.async_get(hass).async_get_or_create(
+        config_entry_id=source_entry.entry_id,
+        identifiers={(source_entry.domain, appliance_id)},
+        name="Home alarm source",
+    )
+    source = er.async_get(hass).async_get_or_create(
+        "alarm_control_panel",
+        source_entry.domain,
+        "home_alarm",
+        config_entry=source_entry,
+        device_id=source_device.id,
+    )
+    appliance = {
+        CONF_APPLIANCE_TYPE: "alarm_control_panel",
+        CONF_APPLIANCE_CLASS: "alarm_system",
+        CONF_ALARM_CONTROL_PANEL_ENTITY: panel_entity,
+        "name": "Home alarm",
+    }
+    hass.states.async_set(panel_entity, "armed_away")
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Security",
+        data={
+            "category": "security",
+            "appliances": [
+                {"id": appliance_id, "data": appliance, "options": {}}
+            ],
+        },
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    registry = er.async_get(hass)
+    expected_entities = {
+        ("binary_sensor", "armed"),
+        ("sensor", "alarm_state"),
+        ("sensor", "last_cycle_duration"),
+    }
+    actual_entities = {
+        (entity.domain, entity.unique_id.removeprefix(f"{appliance_id}_"))
+        for entity in registry.entities.values()
+        if entity.config_entry_id == entry.entry_id
+    }
+    assert actual_entities == expected_entities
+    assert er.async_get(hass).async_get(source.entity_id).device_id == source_device.id
+    assert registry.async_get_entity_id(
+        "alarm_control_panel", DOMAIN, f"{appliance_id}_alarm_control_panel_proxy"
+    ) is None
+
+    armed_entity_id = registry.async_get_entity_id(
+        "binary_sensor", DOMAIN, f"{appliance_id}_armed"
+    )
+    alarm_state_entity_id = registry.async_get_entity_id(
+        "sensor", DOMAIN, f"{appliance_id}_alarm_state"
+    )
+    duration_entity_id = registry.async_get_entity_id(
+        "sensor", DOMAIN, f"{appliance_id}_last_cycle_duration"
+    )
+    assert hass.states.get(armed_entity_id).state == "on"
+    assert hass.states.get(alarm_state_entity_id).state == "armed_away"
+    assert registry.async_get(duration_entity_id).translation_key == (
+        "alarm_armed_duration"
+    )
+    assert await hass.config_entries.async_unload(entry.entry_id)
 
 
 @pytest.mark.asyncio

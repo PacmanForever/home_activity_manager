@@ -17,12 +17,14 @@ from .appliance_types import SensorInput
 from .const import (
     CONF_APPLIANCE_CLASS,
     CONF_APPLIANCE_TYPE,
+    CONF_ALARM_CONTROL_PANEL_ENTITY,
     CONF_DOOR_ENTITY,
     CONF_LOCK_ENTITY,
     CONF_MAIL_SLOT_ENTITY,
     CONF_RUNNING_ENTITY,
     CONF_SHUTTER_CONTACT_ENTITY,
     CONF_SHUTTER_COVER_ENTITY,
+    CONF_PLUG_ENTITY,
     DOMAIN,
 )
 from .device import appliance_device_info
@@ -145,6 +147,14 @@ class ApplianceBinarySensor(EnglishEntityIdMixin, BinarySensorEntity):
         if source_key is not None:
             state = self.hass.states.get(self._runtime.config.get(source_key))
             return state is not None and state.state != "unavailable"
+        if self._key == "armed":
+            source_key = (
+                CONF_ALARM_CONTROL_PANEL_ENTITY
+                if "alarm_control_panel" in self._runtime.profile.detection_sources
+                else CONF_PLUG_ENTITY
+            )
+            state = self.hass.states.get(self._runtime.config.get(source_key))
+            return state is not None and state.state not in ("unknown", "unavailable")
         if self._key == "shutter":
             source_key = (
                 CONF_SHUTTER_CONTACT_ENTITY
@@ -212,6 +222,10 @@ class ApplianceBinarySensor(EnglishEntityIdMixin, BinarySensorEntity):
             if icons is None:
                 return "mdi:power-cycle"
             return icons[1] if self.is_on is False else icons[0]
+        if self._key == "armed":
+            if self.is_on is None:
+                return "mdi:shield-outline"
+            return "mdi:shield-lock" if self.is_on else "mdi:shield-off-outline"
         if self._key == "door":
             icons = _DOOR_ICONS.get(appliance_class) or _DOOR_ICONS.get(
                 appliance_type
@@ -391,6 +405,24 @@ async def async_setup_entry(
                     "running",
                     lambda runtime=runtime: runtime.detector.is_running,
                     running_device_class,
+                )
+            )
+        if "armed" in runtime.profile.output_entities:
+            runtime_entities.append(
+                ApplianceBinarySensor(
+                    runtime,
+                    entry,
+                    "armed",
+                    lambda runtime=runtime: (
+                        runtime.alarm_is_armed
+                        if "alarm_control_panel"
+                        in runtime.profile.detection_sources
+                        else (
+                            runtime.detector.is_running
+                            if runtime.detector.available
+                            else None
+                        )
+                    ),
                 )
             )
         if (

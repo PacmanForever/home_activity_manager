@@ -12,7 +12,7 @@
 
 **Turn a non-smart appliance into a Home Assistant device.** Home Activity Manager groups its existing entities, such as a smart plug's power sensor and a door contact, under one dedicated device in Home Assistant. The appliance stays physically unchanged, while its activity, controls, reminders, and alarms are managed together. No cloud service, credentials, external helpers, or automations are needed. Its extensible profiles cover climate control, large appliances (laundry and refrigeration), animal care, deliveries, electronics, openings, and sun protection.
 
-**Last updated:** 2026-12-02
+**Last updated:** 2026-12-09
 
 ## Installation
 
@@ -107,6 +107,11 @@ Small appliances
 |   `-- Activity detection with a switch
 `-- Robot vacuum
     `-- Activity detection with a vacuum entity
+
+Security
+`-- Alarm system
+    |-- Activity detection with a switch
+    `-- Activity detection with an alarm control panel
 ```
 Group, appliance-class, and activity-mode choices are sorted alphabetically by their translated labels in the active Home Assistant language.
 
@@ -145,6 +150,8 @@ The entity IDs below are examples; select entities from your own Home Assistant 
 | Animal care | Aquarium: power | `sensor.aquarium_power` | Power thresholds detect activity; a switch, cumulative energy sensor, and the same optional readings can also be configured. |
 | Sun protection | Awning: contact | `binary_sensor.awning_position` | Tracks open/closed position and cycle duration, not motor movement; it does not create a `running` entity. |
 | Sun protection | Awning: cover | `cover.awning` | A settled `open` state is active and `closed` is inactive. `opening` and `closing` keep the last settled state. |
+| Security | Alarm system: switch | `switch.home_alarm` | `on` means armed and starts the armed period; `off` disarms and ends it. No power or energy readings are used. |
+| Security | Alarm system: alarm control panel | `alarm_control_panel.home_alarm` | `armed_*` states start or continue the period; `triggered` keeps it active; `disarmed` ends it. Transitional and unavailable states do not force a transition. |
 
 ### Climate control
 
@@ -155,6 +162,12 @@ The entity IDs below are examples; select entities from your own Home Assistant 
 ### Small appliances
 
 The generic appliance profile requires a switch as its activity source; optional power and cumulative-energy sensors provide readings only. The robot-vacuum profile requires a vacuum entity. `cleaning`, `returning`, and `paused` are active, while `idle` and `docked` are inactive; `error`, `unknown`, and `unavailable` preserve the current activity state. The original source remains owned by its integration. If it has no device, it is associated directly with the managed appliance; otherwise, Home Activity Manager adds a native proxy that mirrors supported state and forwards supported controls.
+
+### Security
+
+The alarm system can use either a required switch or an existing `alarm_control_panel` as its activity source; it has no power or energy inputs. Both modes expose an **Armed** binary sensor and the duration of the last armed period. Panel mode also exposes the panel's current **Alarm state** and leaves its native controls on the original entity. If the panel has no device, it is associated directly with the managed alarm; an existing device association is preserved, and no panel proxy is created. `armed_*` states mean armed; `triggered` keeps the active period open but is not reported as armed; `disarmed` ends the period. Panel transitions such as arming or disarming, and unknown or unavailable states, do not create false cycle boundaries.
+
+The switch profile follows `on` as armed and `off` as disarmed and exposes the selected switch on the managed device. Both profiles support actions when armed and disarmed; panel mode additionally supports an action when the alarm becomes triggered. Initial states do not fire armed/disarmed actions.
 
 ### Deliveries
 
@@ -212,6 +225,7 @@ For example, the shared switch-off action runs immediately for each appliance wh
 | Deliveries | Arrival, collection reminder, collected |
 | Large appliances | Activity starts, activity ends, maximum runtime, pending unload, emptied, switch off, door-open alarm |
 | Animal care | Activity starts, activity ends |
+| Security | Alarm armed, alarm disarmed, alarm triggered (alarm control panel only) |
 | Openings | Activity starts, activity ends, lock locked, lock unlocked, shutter open, shutter closed |
 | Sun protection | Activity starts, activity ends |
 | Electronics | Activity starts, activity ends |
@@ -248,7 +262,7 @@ Power-cycle defaults are 4 W for 15 seconds to start and 1 W for 60 seconds to f
 
 ## Entities and automations
 
-Outputs depend on the selected profile and configured inputs. A selected power sensor provides a power entity; an energy sensor or power sensor provides an energy entity. Cycle-based profiles provide activity state and last-activity duration; estimated remaining time is limited to laundry profiles. Both refrigerator modes expose activity and a door-open alarm; neither has a compressor-inactivity or switch-off alarm. Mailboxes expose pending-collection state and a button to clear it; the main-door state is available when its optional contact is configured. Detecting mail starts the mailbox cycle and runs its start actions; opening a configured main door or pressing the clear button ends the cycle, runs its end actions, and cancels reminders. A selected switch is exposed on the managed device. Contact-based doors with an associated shutter expose its open/closed state.
+Outputs depend on the selected profile and configured inputs. A selected power sensor provides a power entity; an energy sensor or power sensor provides an energy entity. Cycle-based profiles provide activity state and last-activity duration; estimated remaining time is limited to laundry profiles. Alarm profiles expose **Armed** and the duration of the last armed period; panel mode additionally exposes **Alarm state**. Both refrigerator modes expose activity and a door-open alarm; neither has a compressor-inactivity or switch-off alarm. Mailboxes expose pending-collection state and a button to clear it; the main-door state is available when its optional contact is configured. Detecting mail starts the mailbox cycle and runs its start actions; opening a configured main door or pressing the clear button ends the cycle, runs its end actions, and cancels reminders. A selected switch is exposed on the managed device. Contact-based doors with an associated shutter expose its open/closed state.
 
 **HAM proxies** are duplicates created when Home Assistant cannot associate a source entity with the appliance. This happens when the source already belongs to another device, or when it has no `unique_id` and therefore cannot be assigned to a device through Home Assistant's entity registry. HAM preserves the source and creates a separate entity on the appliance device. A registered, unassigned source that can be reused directly is associated with the appliance instead, except for the primary window contact, which always uses a proxy to expose the correct `window` device class. An associated shutter cover proxy is named **Shutter (HAM Proxy)** (**Persiana (HAM Proxy)** in Catalan), based on its role rather than the source cover's device class. Power always uses a wrapper, just like energy: HAM exposes its own translated entity, **Current Power**, regardless of the source entity's name or device association, and never adds the `(HAM Proxy)` marker. The original power source remains intact; if an older version directly associated it with the appliance, HAM releases that legacy association. Direct reuse applies across supported non-power sensor, switch, contact, climate, media-player, fan, vacuum, cover, and lock inputs. Inputs used only internally, such as mailbox arrival motion, are not shown or associated. Calculated outputs such as **Running**, durations, pending status, and energy are not proxies.
 

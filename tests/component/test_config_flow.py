@@ -24,8 +24,11 @@ from custom_components.home_activity_manager.config_flow import (
 )
 from custom_components.home_activity_manager import device as device_module
 from custom_components.home_activity_manager.const import (
+    CONF_ALARM_ARMED_ACTIONS,
+    CONF_ALARM_DISARMED_ACTIONS,
     CONF_ALARM_REPEAT_COUNT,
     CONF_ALARM_REPEAT_INTERVAL_SECONDS,
+    CONF_ALARM_TRIGGERED_ACTIONS,
     CONF_APPLIANCE_CLASS,
     CONF_APPLIANCE_GROUP,
     CONF_APPLIANCE_TYPE,
@@ -1233,6 +1236,17 @@ async def test_every_profile_supports_config_entry_crud(
                 hass.states.async_set(
                     entity_id, "off" if sensor_input.domain == "fan" else "docked"
                 )
+            elif sensor_input.domain == "alarm_control_panel":
+                source_entry = MockConfigEntry(domain="alarm_control_panel_source")
+                source_entry.add_to_hass(hass)
+                entity_entry = er.async_get(hass).async_get_or_create(
+                    "alarm_control_panel",
+                    source_entry.domain,
+                    revision,
+                    config_entry=source_entry,
+                )
+                entity_id = entity_entry.entity_id
+                hass.states.async_set(entity_id, "disarmed")
             elif sensor_input.domain == "sensor":
                 entity_id = f"sensor.{revision}_{sensor_input.output_entity or 'input'}"
             elif sensor_input.config_key == CONF_COVER_ENTITY:
@@ -1297,6 +1311,9 @@ async def test_every_profile_supports_config_entry_crud(
         "lock_unlocked": CONF_LOCK_UNLOCKED_ACTIONS,
         "shutter_open": CONF_SHUTTER_OPEN_ACTIONS,
         "shutter_close": CONF_SHUTTER_CLOSE_ACTIONS,
+        "alarm_armed": CONF_ALARM_ARMED_ACTIONS,
+        "alarm_disarmed": CONF_ALARM_DISARMED_ACTIONS,
+        "alarm_triggered": CONF_ALARM_TRIGGERED_ACTIONS,
     }
     action_values = {action_keys[group]: [] for group in profile.action_groups}
 

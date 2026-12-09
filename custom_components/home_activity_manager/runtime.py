@@ -57,6 +57,10 @@ from .const import (
     CONF_ALARM_REPEAT_INTERVAL_SECONDS,
     CONF_APPLIANCE_CLASS,
     CONF_APPLIANCE_TYPE,
+    CONF_ALARM_CONTROL_PANEL_ENTITY,
+    CONF_ALARM_ARMED_ACTIONS,
+    CONF_ALARM_DISARMED_ACTIONS,
+    CONF_ALARM_TRIGGERED_ACTIONS,
     CONF_COMPRESSOR_INACTIVE_ACTIONS,
     CONF_COMPRESSOR_INACTIVE_DELAY_SECONDS,
     CONF_CLIMATE_ENTITY,
@@ -126,6 +130,7 @@ _ACTIVITY_SOURCE_KEYS = {
     "mail_motion": CONF_MAIL_MOTION_ENTITY,
     "mail_slot": CONF_MAIL_SLOT_ENTITY,
     "smart_plug": CONF_PLUG_ENTITY,
+    "alarm_control_panel": CONF_ALARM_CONTROL_PANEL_ENTITY,
 }
 
 
@@ -242,6 +247,8 @@ class ApplianceRuntime:
         self._mail_sensor_ready = False
         self.mail_slot_open: bool | None = None
         self.lock_state: str | None = None
+        self.alarm_state: str | None = None
+        self.alarm_is_armed: bool | None = None
         self.lock_detector = BinaryActivityDetector()
         self.shutter_open: bool | None = None
         self.shutter_detector = BinaryActivityDetector()
@@ -380,6 +387,13 @@ class ApplianceRuntime:
         elif "running_sensor" in self.profile.detection_sources:
             self._apply_running_state(
                 source_state, now, initialize=True, source_entity_id=source_entity_id
+            )
+        elif "alarm_control_panel" in self.profile.detection_sources:
+            self._apply_alarm_control_panel_state(
+                source_state,
+                now,
+                initialize=True,
+                source_entity_id=source_entity_id,
             )
         elif "smart_plug" in self.profile.detection_sources:
             self._apply_running_state(
@@ -599,6 +613,13 @@ class ApplianceRuntime:
         ):
             self._apply_running_state(new_state, now, source_entity_id=entity_id)
         elif (
+            "alarm_control_panel" in self.profile.detection_sources
+            and entity_id == self.config.get(CONF_ALARM_CONTROL_PANEL_ENTITY)
+        ):
+            self._apply_alarm_control_panel_state(
+                new_state, now, source_entity_id=entity_id
+            )
+        elif (
             "mail_motion" in self.profile.detection_sources
             and entity_id == self.config.get(CONF_MAIL_MOTION_ENTITY)
         ) or (
@@ -793,6 +814,63 @@ class ApplianceRuntime:
 
         self._apply_running_value(value, now, initialize, source_entity_id)
 
+    def _apply_alarm_control_panel_state(
+        self,
+        state: Any,
+        now: datetime,
+        initialize: bool = False,
+        source_entity_id: str | None = None,
+    ) -> None:
+        value = state.state if state is not None else None
+        previous_state = self.alarm_state
+        is_armed = isinstance(value, str) and value.startswith("armed_")
+        was_armed = isinstance(previous_state, str) and previous_state.startswith(
+            "armed_"
+        )
+        if value in (None, "unknown", "unavailable"):
+            self.alarm_state = None
+            self.alarm_is_armed = None
+            activity_value = None
+        else:
+            self.alarm_state = value
+            if is_armed:
+                self.alarm_is_armed = True
+                activity_value = "on"
+            elif value == "disarmed":
+                self.alarm_is_armed = False
+                activity_value = "off"
+            elif value == "triggered":
+                self.alarm_is_armed = False
+                activity_value = "on"
+            else:
+                self.alarm_is_armed = None
+                activity_value = None
+
+        if (
+            is_armed
+            and not was_armed
+            and (
+                not self.detector.is_running
+                or previous_state == "triggered"
+            )
+            and not initialize
+            and "alarm_armed" in self.profile.action_groups
+        ):
+            self._queue_actions(CONF_ALARM_ARMED_ACTIONS, source_entity_id)
+
+        if (
+            value == "triggered"
+            and previous_state is not None
+            and previous_state != "triggered"
+            and not initialize
+            and "alarm_triggered" in self.profile.action_groups
+        ):
+            self._queue_actions(CONF_ALARM_TRIGGERED_ACTIONS, source_entity_id)
+
+        self._apply_running_value(
+            activity_value, now, initialize, source_entity_id
+        )
+
     def _apply_lock_state(
         self,
         state: Any,
@@ -891,7 +969,9 @@ class ApplianceRuntime:
             self._restoring_detector_state = False
         else:
             events = self.detector.observe_state(value, now)
-        self._handle_cycle_events(events, source_entity_id)
+        self._handle_cycle_events(
+            events, source_entity_id, initializing=initialize
+        )
         self._schedule_save()
         self._schedule_deadline()
         self._notify()
@@ -1024,7 +1104,11 @@ class ApplianceRuntime:
         self._notify()
 
     def _handle_cycle_events(
-        self, events: list[CycleEvent], source_entity_id: str | None = None
+        self,
+        events: list[CycleEvent],
+        source_entity_id: str | None = None,
+        *,
+        initializing: bool = False,
     ) -> None:
         for event in events:
             if event.transition is CycleTransition.STARTED:
@@ -1038,11 +1122,27 @@ class ApplianceRuntime:
                     self.pending_reminder_count = 0
                     self.next_pending_reminder = None
                     self._pending_action_running = False
-                if "cycle_start" in self.profile.action_groups:
+                if (
+                    "alarm_armed" in self.profile.action_groups
+                    and not initializing
+                    and "alarm_control_panel"
+                    not in self.profile.detection_sources
+                ):
+                    self._queue_actions(
+                        CONF_ALARM_ARMED_ACTIONS, source_entity_id
+                    )
+                elif "cycle_start" in self.profile.action_groups:
                     self._queue_actions(CONF_START_ACTIONS, source_entity_id)
             else:
                 self._finish_cycle_energy_measurement(event.occurred_at)
-                if "cycle_finish" in self.profile.action_groups:
+                if (
+                    "alarm_disarmed" in self.profile.action_groups
+                    and not initializing
+                ):
+                    self._queue_actions(
+                        CONF_ALARM_DISARMED_ACTIONS, source_entity_id
+                    )
+                elif "cycle_finish" in self.profile.action_groups:
                     self._queue_actions(CONF_FINISH_ACTIONS, source_entity_id)
                 if (
                     "pending_unload" in self.profile.parameter_groups

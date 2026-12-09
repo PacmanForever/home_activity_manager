@@ -20,9 +20,13 @@ CONF_SHUTTER_CONTACT_ENTITY = "shutter_contact_entity"
 CONF_SHUTTER_COVER_ENTITY = "shutter_cover_entity"
 CONF_LOCK_ENTITY = "lock_entity"
 CONF_RUNNING_ENTITY = "running_entity"
+CONF_ALARM_CONTROL_PANEL_ENTITY = "alarm_control_panel_entity"
 CONF_MAIL_MOTION_ENTITY = "mail_motion_entity"
 CONF_MAIL_SLOT_ENTITY = "mail_slot_entity"
 CONF_MAIL_ARRIVAL_ACTIONS = "mail_arrival_actions"
+CONF_ALARM_ARMED_ACTIONS = "alarm_armed_actions"
+CONF_ALARM_DISARMED_ACTIONS = "alarm_disarmed_actions"
+CONF_ALARM_TRIGGERED_ACTIONS = "alarm_triggered_actions"
 CONF_GROUP_ACTIONS = "group_actions"
 CONF_DOOR_OPEN_ACTIONS = "door_open_actions"
 CONF_LOCK_LOCKED_ACTIONS = "lock_locked_actions"
@@ -66,6 +70,9 @@ ACTION_GROUP_CONFIG_KEYS = {
 	"lock_unlocked": CONF_LOCK_UNLOCKED_ACTIONS,
 	"shutter_open": CONF_SHUTTER_OPEN_ACTIONS,
 	"shutter_close": CONF_SHUTTER_CLOSE_ACTIONS,
+	"alarm_armed": CONF_ALARM_ARMED_ACTIONS,
+	"alarm_disarmed": CONF_ALARM_DISARMED_ACTIONS,
+	"alarm_triggered": CONF_ALARM_TRIGGERED_ACTIONS,
 }
 
 DEFAULT_START_POWER_W = 4.0

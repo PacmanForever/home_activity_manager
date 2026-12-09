@@ -4,6 +4,7 @@ from dataclasses import dataclass, replace
 
 from .const import (
     CONF_DOOR_ENTITY,
+    CONF_ALARM_CONTROL_PANEL_ENTITY,
     CONF_ENERGY_ENTITY,
     CONF_FAN_ENTITY,
     CONF_ILLUMINANCE_ENTITY,
@@ -42,7 +43,15 @@ class SensorInput:
     @property
     def requires_source_representation(self) -> bool:
         """Return whether this input is represented by a visible source entity."""
-        if self.domain in ("climate", "cover", "lock", "media_player", "fan", "vacuum"):
+        if self.domain in (
+            "alarm_control_panel",
+            "climate",
+            "cover",
+            "lock",
+            "media_player",
+            "fan",
+            "vacuum",
+        ):
             return True
         if self.output_entity == "running":
             return False
@@ -798,6 +807,55 @@ APPLIANCE_PROFILES = {
     ),
 }
 
+APPLIANCE_PROFILES.update(
+    {
+        "alarm_switch": ApplianceTypeProfile(
+            sensor_inputs=(
+                SensorInput(
+                    form_key="alarm_switch_entity",
+                    config_key=CONF_PLUG_ENTITY,
+                    domain="switch",
+                    required=True,
+                    detection_source="smart_plug",
+                    output_entity="plug",
+                ),
+            ),
+            parameter_groups=(),
+            action_groups=("alarm_armed", "alarm_disarmed"),
+            output_entities=("armed", "last_cycle_duration"),
+            supports_pending_unload=False,
+            estimates_remaining=False,
+            supports_max_runtime=False,
+        ),
+        "alarm_control_panel": ApplianceTypeProfile(
+            sensor_inputs=(
+                SensorInput(
+                    form_key="alarm_control_panel_entity",
+                    config_key=CONF_ALARM_CONTROL_PANEL_ENTITY,
+                    domain="alarm_control_panel",
+                    required=True,
+                    detection_source="alarm_control_panel",
+                    create_wrapper=False,
+                ),
+            ),
+            parameter_groups=(),
+            action_groups=(
+                "alarm_armed",
+                "alarm_disarmed",
+                "alarm_triggered",
+            ),
+            output_entities=(
+                "armed",
+                "alarm_state",
+                "last_cycle_duration",
+            ),
+            supports_pending_unload=False,
+            estimates_remaining=False,
+            supports_max_runtime=False,
+        ),
+    }
+)
+
 APPLIANCE_CATEGORIES = {
     "thermostat": {
         "running_sensor": "air_conditioner_contact",
@@ -821,6 +879,10 @@ APPLIANCE_CATEGORIES = {
     "small_appliances": {
         "smart_plug": "generic_switch",
         "vacuum": "robot_vacuum_vacuum",
+    },
+    "security": {
+        "smart_plug": "alarm_switch",
+        "alarm_control_panel": "alarm_control_panel",
     },
 }
 
@@ -880,6 +942,12 @@ APPLIANCE_GROUPS = {
     "small_appliances": {
         "generic": {"smart_plug": "generic_switch"},
         "robot_vacuum": {"vacuum": "robot_vacuum_vacuum"},
+    },
+    "security": {
+        "alarm_system": {
+            "smart_plug": "alarm_switch",
+            "alarm_control_panel": "alarm_control_panel",
+        },
     },
 }
 
@@ -1110,6 +1178,7 @@ APPLIANCE_GROUP_NAMES = {
     "deliveries": "Deliveries",
     "electronics": "Electronics",
     "small_appliances": "Small appliances",
+    "security": "Security",
 }
 
 APPLIANCE_GROUP_TRANSLATIONS = {
@@ -1122,6 +1191,7 @@ APPLIANCE_GROUP_TRANSLATIONS = {
         "deliveries": "Lliuraments",
         "electronics": "Electrònica",
         "small_appliances": "Petits electrodomèstics",
+        "security": "Seguretat",
     },
     "es": {
         "climate": "Climatización",
@@ -1132,6 +1202,7 @@ APPLIANCE_GROUP_TRANSLATIONS = {
         "deliveries": "Entregas",
         "electronics": "Electrónica",
         "small_appliances": "Pequeños electrodomésticos",
+        "security": "Seguridad",
     },
 }
 
@@ -1160,6 +1231,7 @@ APPLIANCE_CLASS_NAMES = {
     "computer": "Computer",
     "generic": "Generic appliance",
     "robot_vacuum": "Robot vacuum",
+    "alarm_system": "Alarm system",
 }
 
 APPLIANCE_CLASS_TRANSLATIONS = {
@@ -1187,6 +1259,7 @@ APPLIANCE_CLASS_TRANSLATIONS = {
         "computer": "Ordinador",
         "generic": "Electrodomèstic genèric",
         "robot_vacuum": "Aspirador robòtic",
+        "alarm_system": "Sistema d’alarma",
     },
     "es": {
         "air_conditioner": "Aire acondicionado",
@@ -1212,6 +1285,7 @@ APPLIANCE_CLASS_TRANSLATIONS = {
         "computer": "Ordenador",
         "generic": "Electrodoméstico genérico",
         "robot_vacuum": "Aspirador robótico",
+        "alarm_system": "Sistema de alarma",
     },
 }
 
@@ -1308,6 +1382,8 @@ APPLIANCE_TYPES = (
     "sun_protection_contact",
     "washer",
     "dishwasher",
+    "alarm_switch",
+    "alarm_control_panel",
     "thermostat_climate",
     "fan_switch",
     "fan_power",
@@ -1345,6 +1421,8 @@ APPLIANCE_MODEL_NAMES = {
     "av_equipment_media_player": "AV equipment (media player)",
     "console_switch": "Console (switch)",
     "computer_switch": "Computer (switch)",
+    "alarm_switch": "Alarm system (switch)",
+    "alarm_control_panel": "Alarm system (alarm control panel)",
 }
 
 APPLIANCE_DETECTION_MODEL_NAMES = {
@@ -1398,6 +1476,11 @@ APPLIANCE_DETECTION_MODEL_NAMES = {
         "ca": "Entitat vacuum",
         "es": "Entidad vacuum",
     },
+    "alarm_control_panel": {
+        "en": "Alarm control panel",
+        "ca": "Panell de control d’alarmes",
+        "es": "Panel de control de alarmas",
+    },
 }
 
 APPLIANCE_UNCLASSIFIED_MODEL_NAMES = {
@@ -1432,6 +1515,8 @@ LEGACY_APPLIANCE_CLASSES = {
     "opening_cover": "door",
     "sun_protection_contact": "sun_protection",
     "sun_protection_cover": "sun_protection",
+    "alarm_switch": "alarm_system",
+    "alarm_control_panel": "alarm_system",
 }
 
 LEGACY_APPLIANCE_GROUPS = {
@@ -1465,6 +1550,8 @@ LEGACY_APPLIANCE_GROUPS = {
     "av_equipment_media_player": "electronics",
     "console_switch": "electronics",
     "computer_switch": "electronics",
+    "alarm_switch": "security",
+    "alarm_control_panel": "security",
 }
 
 

@@ -20,6 +20,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import (
     CONF_APPLIANCE_CLASS,
+    CONF_ALARM_CONTROL_PANEL_ENTITY,
     CONF_ENERGY_ENTITY,
     CONF_ILLUMINANCE_ENTITY,
     CONF_LOCK_ENTITY,
@@ -41,6 +42,7 @@ from .entity_proxy import (
 from .runtime import ApplianceRuntime, entry_runtimes
 
 _DURATION_TRANSLATION_KEYS = {
+    "alarm_system": "alarm_armed_duration",
     "door": "door_open_duration",
     "window": "window_open_duration",
     "access": "access_open_duration",
@@ -98,6 +100,7 @@ class ApplianceSensor(EnglishEntityIdMixin, SensorEntity):
             "shutter_last_cycle_duration": "mdi:timer-check-outline",
             "lock_unlock_duration": "mdi:lock-clock",
             "estimated_remaining": "mdi:timer-sand",
+            "alarm_state": "mdi:shield-outline",
         }[key]
         self._attr_native_unit_of_measurement = unit
         self._attr_device_class = device_class
@@ -111,6 +114,8 @@ class ApplianceSensor(EnglishEntityIdMixin, SensorEntity):
         """Return the latest value from the appliance runtime."""
         if self._key == "power" and not self._runtime.power_available:
             return None
+        if self._key == "alarm_state":
+            return self._runtime.alarm_state
         return self._value_fn()
 
     @property
@@ -121,6 +126,8 @@ class ApplianceSensor(EnglishEntityIdMixin, SensorEntity):
             source_key = CONF_POWER_ENTITY
         elif self._key == "total_energy" and self._runtime.config.get(CONF_ENERGY_ENTITY):
             source_key = CONF_ENERGY_ENTITY
+        elif self._key == "alarm_state":
+            source_key = CONF_ALARM_CONTROL_PANEL_ENTITY
         if source_key is None:
             return super().available
         source_entity = self._runtime.config.get(source_key)
@@ -138,6 +145,8 @@ class ApplianceSensor(EnglishEntityIdMixin, SensorEntity):
                 if self._runtime.config.get(CONF_ENERGY_ENTITY)
                 else CONF_POWER_ENTITY
             )
+        elif self._key == "alarm_state":
+            source_key = CONF_ALARM_CONTROL_PANEL_ENTITY
         else:
             return None
         source_entity = self._runtime.config.get(source_key)
@@ -294,6 +303,15 @@ async def async_setup_entry(
                     if runtime.detector.last_cycle_duration is not None
                     else None
                 ),
+                None,
+                None,
+                None,
+            ),
+            "alarm_state": ApplianceSensor(
+                runtime,
+                entry,
+                "alarm_state",
+                lambda runtime=runtime: runtime.alarm_state,
                 None,
                 None,
                 None,
