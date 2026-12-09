@@ -24,6 +24,10 @@ from homeassistant.const import UnitOfPower
 from homeassistant.core import CoreState, EVENT_HOMEASSISTANT_STARTED
 from homeassistant.helpers import area_registry as ar, device_registry as dr, entity_registry as er
 from homeassistant.helpers.issue_registry import async_get as async_get_issue_registry
+from homeassistant.helpers.translation import (
+    async_get_translations,
+    async_translate_state,
+)
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 from pytest_homeassistant_custom_component.plugins import enable_custom_integrations
@@ -4591,6 +4595,20 @@ async def test_alarm_control_panel_exposes_proxy_with_alarm_entities(
     )
     assert hass.states.get(armed_entity_id).state == "on"
     assert hass.states.get(alarm_state_entity_id).state == "armed_away"
+    assert registry.async_get(alarm_state_entity_id).translation_key == "alarm_state"
+    for language, expected_state in (
+        ("en", "Armed away"),
+        ("es", "Armada ausente"),
+        ("ca", "Activada, mode fora"),
+    ):
+        hass.config.language = language
+        await async_get_translations(hass, language, "entity", {DOMAIN})
+        assert (
+            async_translate_state(
+                hass, "armed_away", "sensor", DOMAIN, "alarm_state", None
+            )
+            == expected_state
+        )
     assert registry.async_get(duration_entity_id).translation_key == (
         "alarm_armed_duration"
     )

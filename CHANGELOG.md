@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+## v0.9.80 - 2026-12-09
+
+### Changed
+
+- Translate standard alarm state labels in Home Assistant while retaining canonical state values for automations.
+
+### Tests
+
+- Verify translated alarm-state labels in English, Spanish, and Catalan while the entity retains the original state value.
+
 ## v0.9.79 - 2026-12-09
 
 ### Changed

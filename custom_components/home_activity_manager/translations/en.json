@@ -412,7 +412,21 @@
       "total_energy": {"name": "Energy consumed"},
       "last_cycle_duration": {"name": "Last cycle duration"},
       "alarm_armed_duration": {"name": "Duration of the last armed period"},
-      "alarm_state": {"name": "Alarm state"},
+      "alarm_state": {
+        "name": "Alarm state",
+        "state": {
+          "armed_away": "Armed away",
+          "armed_custom_bypass": "Armed custom bypass",
+          "armed_home": "Armed home",
+          "armed_night": "Armed night",
+          "armed_vacation": "Armed vacation",
+          "arming": "Arming",
+          "disarmed": "Disarmed",
+          "disarming": "Disarming",
+          "pending": "Pending",
+          "triggered": "Triggered"
+        }
+      },
       "last_cycle_energy": {"name": "Energy consumed in the last cycle"},
       "door_open_duration": {"name": "Duration of the last door opening"},
       "window_open_duration": {"name": "Duration of the last window opening"},

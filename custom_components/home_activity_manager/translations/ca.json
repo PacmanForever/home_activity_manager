@@ -412,7 +412,21 @@
       "total_energy": {"name": "Energia consumida"},
       "last_cycle_duration": {"name": "Durada de l’últim cicle"},
       "alarm_armed_duration": {"name": "Durada de l’últim període armat"},
-      "alarm_state": {"name": "Estat de l’alarma"},
+      "alarm_state": {
+        "name": "Estat de l’alarma",
+        "state": {
+          "armed_away": "Activada, mode fora",
+          "armed_custom_bypass": "Activada, bypass personalitzat",
+          "armed_home": "Activada, mode a casa",
+          "armed_night": "Activada, mode nocturn",
+          "armed_vacation": "Activada, mode vacances",
+          "arming": "Activant",
+          "disarmed": "Desactivada",
+          "disarming": "Desactivant",
+          "pending": "Pendent",
+          "triggered": "Disparada"
+        }
+      },
       "last_cycle_energy": {"name": "Energia consumida en l’últim cicle"},
       "door_open_duration": {"name": "Durada de l’última obertura de la porta"},
       "window_open_duration": {"name": "Durada de l’última obertura de la finestra"},

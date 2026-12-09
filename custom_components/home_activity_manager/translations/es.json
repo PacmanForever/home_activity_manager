@@ -412,7 +412,21 @@
       "total_energy": {"name": "Energía consumida"},
       "last_cycle_duration": {"name": "Duración del último ciclo"},
       "alarm_armed_duration": {"name": "Duración del último período armado"},
-      "alarm_state": {"name": "Estado de la alarma"},
+      "alarm_state": {
+        "name": "Estado de la alarma",
+        "state": {
+          "armed_away": "Armada ausente",
+          "armed_custom_bypass": "Armada personalizada",
+          "armed_home": "Armada en casa",
+          "armed_night": "Armada noche",
+          "armed_vacation": "Armada de vacaciones",
+          "arming": "Armando",
+          "disarmed": "Desarmada",
+          "disarming": "Desarmando",
+          "pending": "Pendiente",
+          "triggered": "Disparada"
+        }
+      },
       "last_cycle_energy": {"name": "Energía consumida en el último ciclo"},
       "door_open_duration": {"name": "Duración de la última apertura de la puerta"},
       "window_open_duration": {"name": "Duración de la última apertura de la ventana"},

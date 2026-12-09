@@ -431,6 +431,71 @@ class ConfigFlowSchemaTests(unittest.TestCase):
         for path in paths:
             assert_no_jinja(json.loads(path.read_text(encoding="utf-8")), str(path))
 
+    def test_alarm_panel_states_are_translated_in_all_languages(self) -> None:
+        root = Path(__file__).parents[2] / "custom_components" / "home_activity_manager"
+        expected = {
+            "strings.json": {
+                "armed_away": "Armed away",
+                "armed_custom_bypass": "Armed custom bypass",
+                "armed_home": "Armed home",
+                "armed_night": "Armed night",
+                "armed_vacation": "Armed vacation",
+                "arming": "Arming",
+                "disarmed": "Disarmed",
+                "disarming": "Disarming",
+                "pending": "Pending",
+                "triggered": "Triggered",
+            },
+            "en.json": {
+                "armed_away": "Armed away",
+                "armed_custom_bypass": "Armed custom bypass",
+                "armed_home": "Armed home",
+                "armed_night": "Armed night",
+                "armed_vacation": "Armed vacation",
+                "arming": "Arming",
+                "disarmed": "Disarmed",
+                "disarming": "Disarming",
+                "pending": "Pending",
+                "triggered": "Triggered",
+            },
+            "es.json": {
+                "armed_away": "Armada ausente",
+                "armed_custom_bypass": "Armada personalizada",
+                "armed_home": "Armada en casa",
+                "armed_night": "Armada noche",
+                "armed_vacation": "Armada de vacaciones",
+                "arming": "Armando",
+                "disarmed": "Desarmada",
+                "disarming": "Desarmando",
+                "pending": "Pendiente",
+                "triggered": "Disparada",
+            },
+            "ca.json": {
+                "armed_away": "Activada, mode fora",
+                "armed_custom_bypass": "Activada, bypass personalitzat",
+                "armed_home": "Activada, mode a casa",
+                "armed_night": "Activada, mode nocturn",
+                "armed_vacation": "Activada, mode vacances",
+                "arming": "Activant",
+                "disarmed": "Desactivada",
+                "disarming": "Desactivant",
+                "pending": "Pendent",
+                "triggered": "Disparada",
+            },
+        }
+        paths = {
+            "strings.json": root / "strings.json",
+            "en.json": root / "translations" / "en.json",
+            "es.json": root / "translations" / "es.json",
+            "ca.json": root / "translations" / "ca.json",
+        }
+        for filename, path in paths.items():
+            translation = json.loads(path.read_text(encoding="utf-8"))
+            self.assertEqual(
+                translation["entity"]["sensor"]["alarm_state"]["state"],
+                expected[filename],
+            )
+
     def test_switch_translations_use_consistent_terminology(self) -> None:
         root = Path(__file__).parents[2] / "custom_components" / "home_activity_manager"
         paths = (
