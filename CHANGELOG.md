@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+## v0.9.79 - 2026-12-09
+
+### Changed
+
+- Add a native, controllable alarm panel proxy to the managed device when the source already belongs to another device, preserving the original association. Unassigned panels continue to be associated directly.
+
+### Tests
+
+- Verify panel proxy visibility, state and supported controls, forwarded commands, source association, translations, and the 95% combined coverage gate.
+
 ## v0.9.78 - 2026-12-09
 
 ### Added

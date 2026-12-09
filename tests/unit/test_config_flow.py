@@ -1504,6 +1504,21 @@ class ConfigFlowSchemaTests(unittest.TestCase):
                 self.assertEqual(
                     translation["entity"][domain][key]["name"], expected_name
                 )
+        expected_alarm_panel_proxy_names = (
+            "Alarm control panel (HAM Proxy)",
+            "Alarm control panel (HAM Proxy)",
+            "Panel de control de alarmas (HAM Proxy)",
+            "Panell de control d’alarmes (HAM Proxy)",
+        )
+        for translation, expected_name in zip(
+            translations, expected_alarm_panel_proxy_names
+        ):
+            self.assertEqual(
+                translation["entity"]["alarm_control_panel"][
+                    "alarm_control_panel_proxy"
+                ]["name"],
+                expected_name,
+            )
         expected_power_names = (
             "Current Power",
             "Current Power",

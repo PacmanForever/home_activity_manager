@@ -9,6 +9,9 @@ from types import SimpleNamespace
 
 import pytest
 from homeassistant.components.binary_sensor import BinarySensorDeviceClass
+from homeassistant.components.alarm_control_panel import (
+    AlarmControlPanelEntityFeature,
+)
 from homeassistant.components.climate import ClimateEntityFeature, HVACMode
 from homeassistant.components.cover import CoverEntityFeature
 from homeassistant.components.fan import FanEntityFeature
@@ -90,6 +93,10 @@ from custom_components.home_activity_manager.appliance_types import (
     APPLIANCE_PROFILES,
 )
 from custom_components.home_activity_manager.runtime import ApplianceRuntime
+from custom_components.home_activity_manager.runtime import entry_runtimes
+from custom_components.home_activity_manager.alarm_control_panel import (
+    ApplianceAlarmControlPanelProxy,
+)
 from custom_components.home_activity_manager.binary_sensor import (
     ApplianceBinarySensor,
     ApplianceInputBinarySensor,
@@ -3218,11 +3225,16 @@ async def test_all_profile_inputs_are_represented_without_reassigning_sources(
             assert source.device_id == (
                 device_id if original_device_id is None else original_device_id
             )
-            assert integration_registry.async_get_entity_id(
+            proxy_id = integration_registry.async_get_entity_id(
                 "alarm_control_panel",
                 DOMAIN,
                 f"{entry.entry_id}_alarm_control_panel_proxy",
-            ) is None
+            )
+            if original_device_id is None:
+                assert proxy_id is None
+            else:
+                assert proxy_id is not None
+                assert integration_registry.async_get(proxy_id).device_id == device_id
             continue
 
         if not input_config.requires_source_representation:
@@ -4448,8 +4460,8 @@ async def test_triggered_panel_state_does_not_run_armed_action(hass, monkeypatch
 
 
 @pytest.mark.asyncio
-async def test_alarm_control_panel_exposes_only_alarm_entities(
-    hass, enable_custom_integrations
+async def test_alarm_control_panel_exposes_proxy_with_alarm_entities(
+    hass, enable_custom_integrations, monkeypatch
 ):
     appliance_id = "home-alarm"
     panel_entity = "alarm_control_panel.home_alarm"
@@ -4473,7 +4485,24 @@ async def test_alarm_control_panel_exposes_only_alarm_entities(
         CONF_ALARM_CONTROL_PANEL_ENTITY: panel_entity,
         "name": "Home alarm",
     }
-    hass.states.async_set(panel_entity, "armed_away")
+    supported_features = (
+        AlarmControlPanelEntityFeature.ARM_HOME
+        | AlarmControlPanelEntityFeature.ARM_AWAY
+        | AlarmControlPanelEntityFeature.ARM_NIGHT
+        | AlarmControlPanelEntityFeature.ARM_VACATION
+        | AlarmControlPanelEntityFeature.ARM_CUSTOM_BYPASS
+        | AlarmControlPanelEntityFeature.TRIGGER
+    )
+    hass.states.async_set(
+        panel_entity,
+        "armed_away",
+        {
+            "supported_features": int(supported_features),
+            "code_arm_required": True,
+            "code_format": "number",
+            "changed_by": "keypad",
+        },
+    )
     entry = MockConfigEntry(
         domain=DOMAIN,
         title="Security",
@@ -4490,6 +4519,7 @@ async def test_alarm_control_panel_exposes_only_alarm_entities(
 
     registry = er.async_get(hass)
     expected_entities = {
+        ("alarm_control_panel", "alarm_control_panel_proxy"),
         ("binary_sensor", "armed"),
         ("sensor", "alarm_state"),
         ("sensor", "last_cycle_duration"),
@@ -4501,9 +4531,54 @@ async def test_alarm_control_panel_exposes_only_alarm_entities(
     }
     assert actual_entities == expected_entities
     assert er.async_get(hass).async_get(source.entity_id).device_id == source_device.id
-    assert registry.async_get_entity_id(
-        "alarm_control_panel", DOMAIN, f"{appliance_id}_alarm_control_panel_proxy"
-    ) is None
+    proxy_id = registry.async_get_entity_id(
+        "alarm_control_panel",
+        DOMAIN,
+        f"{appliance_id}_alarm_control_panel_proxy",
+    )
+    assert proxy_id is not None
+    appliance_device = _find_device(
+        dr.async_get(hass), identifiers={(DOMAIN, appliance_id)}
+    )
+    assert appliance_device is not None
+    assert registry.async_get(proxy_id).device_id == appliance_device.id
+    assert hass.states.get(proxy_id).state == "armed_away"
+    assert hass.states.get(proxy_id).attributes["source_entity"] == panel_entity
+    assert hass.states.get(proxy_id).attributes["supported_features"] == int(
+        supported_features
+    )
+    assert hass.states.get(proxy_id).attributes["code_format"] == "number"
+    assert hass.states.get(proxy_id).attributes["changed_by"] == "keypad"
+    assert hass.states.get(proxy_id).attributes["code_arm_required"] is True
+
+    calls = []
+
+    async def record_forward(
+        domain, service, service_data=None
+    ):
+        calls.append((domain, service, service_data))
+
+    proxy = ApplianceAlarmControlPanelProxy(entry_runtimes(entry)[0], entry)
+    monkeypatch.setattr(proxy, "_async_forward", record_forward)
+    for method, service, code in (
+        ("async_alarm_disarm", "alarm_disarm", None),
+        ("async_alarm_arm_home", "alarm_arm_home", "1234"),
+        ("async_alarm_arm_away", "alarm_arm_away", "1234"),
+        ("async_alarm_arm_night", "alarm_arm_night", "1234"),
+        ("async_alarm_arm_vacation", "alarm_arm_vacation", "1234"),
+        (
+            "async_alarm_arm_custom_bypass",
+            "alarm_arm_custom_bypass",
+            "1234",
+        ),
+        ("async_alarm_trigger", "alarm_trigger", None),
+    ):
+        await getattr(proxy, method)(code)
+        assert calls[-1] == (
+            "alarm_control_panel",
+            service,
+            {"code": code} if code is not None else None,
+        )
 
     armed_entity_id = registry.async_get_entity_id(
         "binary_sensor", DOMAIN, f"{appliance_id}_armed"

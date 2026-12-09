@@ -397,6 +397,7 @@
       "cover_proxy_window": {"name": "Ventana (HAM Proxy)"}
     },
     "lock": {"lock_proxy": {"name": "Cerradura (HAM Proxy)"}},
+    "alarm_control_panel": {"alarm_control_panel_proxy": {"name": "Panel de control de alarmas (HAM Proxy)"}},
     "vacuum": {"vacuum_proxy": {"name": "Aspiradora (HAM Proxy)"}},
     "sensor": {
       "power": {"name": "Potencia actual"},
