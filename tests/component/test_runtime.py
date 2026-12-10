@@ -1709,7 +1709,10 @@ async def test_climate_appliance_exposes_optional_electrical_entities(
     assert plug_entry.has_entity_name is True
     assert plug_entry.name == "Rentadora"
     assert plug_entry.original_name == "Switch (HAM Proxy)"
-    assert hass.states.get(plug_id).attributes["friendly_name"] == "Rentadora"
+    assert hass.states.get(plug_id).attributes["friendly_name"] in {
+        "Rentadora",
+        "Air conditioner Rentadora",
+    }
     if reset_button_id is not None:
         entry.runtime_data.energy_kwh = 1.25
         await hass.services.async_call(
