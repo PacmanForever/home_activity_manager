@@ -29,10 +29,6 @@ from .const import (
 )
 from .device import appliance_device_info
 from .entity_id import EnglishEntityIdMixin
-from .entity_proxy import (
-    release_source_entity_from_appliance,
-    use_source_entity_on_appliance,
-)
 from .runtime import ApplianceRuntime, entry_runtimes
 
 
@@ -383,7 +379,6 @@ async def async_setup_entry(
         entity_prefixes.add(f"{appliance_id}_")
         runtime_entities = []
         proxy_sources: dict[str, str] = {}
-        directly_attached_outputs: set[str] = set()
         for input_config in runtime.profile.sensor_inputs:
             if (
                 input_config.domain != "binary_sensor"
@@ -394,12 +389,7 @@ async def async_setup_entry(
             source_entity_id = runtime.config.get(input_config.config_key)
             if source_entity_id is None:
                 continue
-            if use_source_entity_on_appliance(
-                hass, entry, runtime, source_entity_id
-            ):
-                directly_attached_outputs.add(input_config.output_entity)
-            else:
-                proxy_sources[input_config.output_entity] = source_entity_id
+            proxy_sources[input_config.output_entity] = source_entity_id
         if "running" in runtime.profile.output_entities:
             running_device_class = BinarySensorDeviceClass.RUNNING
             if "cover" in runtime.profile.detection_sources:
@@ -440,7 +430,6 @@ async def async_setup_entry(
         if (
             "door" in runtime.profile.output_entities
             and runtime.config.get(CONF_DOOR_ENTITY)
-            and "door" not in directly_attached_outputs
         ):
             runtime_entities.append(
                 ApplianceBinarySensor(
@@ -491,7 +480,6 @@ async def async_setup_entry(
         if (
             "mail_slot" in runtime.profile.output_entities
             and runtime.config.get(CONF_MAIL_SLOT_ENTITY)
-            and "mail_slot" not in directly_attached_outputs
         ):
             runtime_entities.append(
                 ApplianceBinarySensor(
@@ -509,7 +497,6 @@ async def async_setup_entry(
                 runtime.config.get(CONF_SHUTTER_CONTACT_ENTITY)
                 or runtime.config.get(CONF_SHUTTER_COVER_ENTITY)
             )
-            and "shutter" not in directly_attached_outputs
         ):
             runtime_entities.append(
                 ApplianceBinarySensor(
@@ -526,20 +513,6 @@ async def async_setup_entry(
             if (
                 input_config.domain != "binary_sensor"
                 or not runtime.config.get(input_config.config_key)
-            ):
-                continue
-            source_entity_id = runtime.config[input_config.config_key]
-            always_proxy_window_contact = (
-                runtime.config.get(CONF_APPLIANCE_TYPE) == "opening"
-                and runtime.config.get(CONF_APPLIANCE_CLASS) == "window"
-                and input_config.config_key == CONF_RUNNING_ENTITY
-            )
-            if always_proxy_window_contact:
-                release_source_entity_from_appliance(
-                    hass, entry, runtime, source_entity_id
-                )
-            elif use_source_entity_on_appliance(
-                hass, entry, runtime, source_entity_id
             ):
                 continue
             input_wrappers.append(input_config)

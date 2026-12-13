@@ -12,15 +12,11 @@ from .appliance_types import (
 	get_appliance_group_name,
 	get_appliance_category_name,
 )
-from .const import CONF_ALARM_CONTROL_PANEL_ENTITY, DOMAIN
+from .const import DOMAIN
 from .device import (
 	_get_device_by_identifier,
 	appliance_device_info,
 	remove_appliance_group_devices,
-)
-from .entity_proxy import (
-	release_directly_attached_entities,
-	use_source_entity_on_appliance,
 )
 from .runtime import (
 	ApplianceRuntime,
@@ -124,12 +120,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 		config.setdefault("_appliance_id", appliance_id)
 		runtime = ApplianceRuntime(hass, entry, config)
 		await runtime.async_setup()
-		if "alarm_control_panel" in runtime.profile.detection_sources:
-			panel_entity = config.get(CONF_ALARM_CONTROL_PANEL_ENTITY)
-			if panel_entity:
-				use_source_entity_on_appliance(
-					hass, entry, runtime, panel_entity
-				)
 		runtimes[appliance_id] = runtime
 	device_registry = dr.async_get(hass)
 	for appliance in entry.data.get("appliances", []):
@@ -159,7 +149,6 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 	if not await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
 		return False
 	for runtime in entry_runtimes(entry):
-		release_directly_attached_entities(hass, runtime)
 		await runtime.async_unload()
 	return True
 

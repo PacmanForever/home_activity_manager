@@ -35,10 +35,6 @@ from .const import (
 from .appliance_types import SensorInput
 from .device import appliance_device_info
 from .entity_id import EnglishEntityIdMixin
-from .entity_proxy import (
-    release_legacy_power_source_association,
-    use_source_entity_on_appliance,
-)
 from .runtime import ApplianceRuntime, entry_runtimes
 
 _DURATION_TRANSLATION_KEYS = {
@@ -244,26 +240,13 @@ async def async_setup_entry(
     for runtime in entry_runtimes(entry):
         appliance_id = getattr(runtime, "appliance_id", entry.entry_id)
         source_backed_outputs: dict[str, str] = {}
-        directly_attached_outputs: set[str] = set()
         for input_config in runtime.profile.sensor_inputs:
             if input_config.domain != "sensor" or input_config.output_entity is None:
                 continue
             source_entity_id = runtime.config.get(input_config.config_key)
             if source_entity_id is None:
                 continue
-            if input_config.output_entity == "power":
-                source_backed_outputs["power"] = source_entity_id
-                release_legacy_power_source_association(
-                    hass, entry, runtime, source_entity_id
-                )
-            elif input_config.always_wrap_source:
-                source_backed_outputs[input_config.output_entity] = source_entity_id
-            elif use_source_entity_on_appliance(
-                hass, entry, runtime, source_entity_id
-            ):
-                directly_attached_outputs.add(input_config.output_entity)
-            else:
-                source_backed_outputs[input_config.output_entity] = source_entity_id
+            source_backed_outputs[input_config.output_entity] = source_entity_id
         sensors = {
             "power": ApplianceSensor(
                 runtime,
@@ -407,7 +390,6 @@ async def async_setup_entry(
             if (
                 config_key is not None
                 and runtime.config.get(config_key)
-                and key not in directly_attached_outputs
             ) or (
                 config_key is None
                 and key in runtime.profile.output_entities

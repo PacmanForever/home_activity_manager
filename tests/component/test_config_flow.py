@@ -1702,7 +1702,7 @@ async def test_removing_appliance_cleans_proxy_for_unregistered_power_source(
     assert retained_device is not None
     assert source_registry.async_get(
         media_players["screen_to_keep"].entity_id
-    ).device_id == retained_device.id
+    ).device_id is None
 
 
 @pytest.mark.asyncio
