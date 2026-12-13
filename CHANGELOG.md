@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+## v0.9.82 - 2026-12-13
+
+### Changed
+
+- Use the shared `_ham_proxy` entity ID suffix for all native-domain wrappers while preserving their unique IDs and existing registered entity IDs.
+
+### Tests
+
+- Verify native-domain wrappers use the shared suffix for new entity IDs and retain existing IDs.
+
 ## v0.9.81 - 2026-12-13
 
 ### Changed
