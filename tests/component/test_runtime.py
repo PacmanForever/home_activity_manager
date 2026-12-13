@@ -3234,7 +3234,7 @@ async def test_all_profile_inputs_are_represented_without_reassigning_sources(
             wrapper = integration_registry.async_get(wrapper_id)
             assert wrapper is not None
             assert wrapper.device_id == device_id
-            assert wrapper_id.endswith(f"_{input_config.domain}_proxy")
+            assert wrapper_id.endswith("_ham_proxy")
             assert wrapper.original_name is not None
             assert "(HAM Proxy)" not in wrapper.original_name
             assert "(HAM Proxy)" not in hass.states.get(
@@ -4625,6 +4625,7 @@ async def test_alarm_control_panel_exposes_proxy_with_alarm_entities(
         f"{appliance_id}_alarm_control_panel_proxy",
     )
     assert proxy_id is not None
+    assert proxy_id == "alarm_control_panel.home_alarm_ham_proxy"
     appliance_device = _find_device(
         dr.async_get(hass), identifiers={(DOMAIN, appliance_id)}
     )
@@ -5019,6 +5020,10 @@ async def test_domain_proxies_mirror_source_features_and_forward_actions(
     assert cover.has_entity_name is True
     assert lock.has_entity_name is True
     assert media_player.has_entity_name is True
+    assert climate.suggested_object_id == "ham_proxy"
+    assert cover.suggested_object_id == "ham_proxy"
+    assert lock.suggested_object_id == "ham_proxy"
+    assert media_player.suggested_object_id == "ham_proxy"
     assert climate.hvac_mode is HVACMode.COOL
     assert [mode.value for mode in climate.hvac_modes] == ["off", "cool"]
     assert climate.hvac_action.value == "cooling"
@@ -5787,7 +5792,7 @@ async def test_lock_source_with_existing_parent_uses_named_visible_proxy(
         "lock", DOMAIN, f"{entry.entry_id}_lock_proxy"
     )
     assert proxy_id is not None
-    assert proxy_id.endswith("_lock_proxy")
+    assert proxy_id.endswith("_ham_proxy")
     proxy = er.async_get(hass).async_get(proxy_id)
     assert proxy.device_id == _async_appliance_device_id(hass, entry)
     expected_proxy_name = "Lock"
@@ -5855,8 +5860,9 @@ async def test_cover_proxy_fallback_uses_source_device_class(
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("has_existing_id", [False, True])
 async def test_associated_shutter_cover_proxy_uses_shutter_name(
-    hass, enable_custom_integrations
+    hass, enable_custom_integrations, has_existing_id
 ):
     hass.config.language = "ca"
     source_config_entry = MockConfigEntry(domain="cover_source")
@@ -5887,6 +5893,14 @@ async def test_associated_shutter_cover_proxy_uses_shutter_name(
         },
     )
     entry.add_to_hass(hass)
+    if has_existing_id:
+        er.async_get(hass).async_get_or_create(
+            "cover",
+            DOMAIN,
+            f"{entry.entry_id}_cover_proxy",
+            config_entry=entry,
+            suggested_object_id="window_cover_proxy",
+        )
 
     assert await hass.config_entries.async_setup(entry.entry_id)
 
@@ -5894,6 +5908,11 @@ async def test_associated_shutter_cover_proxy_uses_shutter_name(
         "cover", DOMAIN, f"{entry.entry_id}_cover_proxy"
     )
     assert proxy_id is not None
+    assert proxy_id == (
+        "cover.window_cover_proxy"
+        if has_existing_id
+        else "cover.window_ham_proxy"
+    )
     proxy = er.async_get(hass).async_get(proxy_id)
     assert proxy.translation_key == "cover_proxy_shutter"
     assert proxy.original_name == "Persiana"
