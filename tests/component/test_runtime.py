@@ -1688,10 +1688,8 @@ async def test_climate_appliance_exposes_optional_electrical_entities(
     plug_entry = registry.async_get(plug_id)
     assert plug_entry is not None
     assert plug_entry.has_entity_name is True
-    assert plug_entry.original_name == "Switch (HAM Proxy)"
-    assert hass.states.get(plug_id).attributes["friendly_name"].endswith(
-        "Switch (HAM Proxy)"
-    )
+    assert plug_entry.original_name == "Switch"
+    assert hass.states.get(plug_id).attributes["friendly_name"].endswith("Switch")
     assert plug_entry.device_id is not None
     registry.async_update_entity(
         plug_id,
@@ -1708,7 +1706,7 @@ async def test_climate_appliance_exposes_optional_electrical_entities(
     plug_entry = registry.async_get(plug_id)
     assert plug_entry.has_entity_name is True
     assert plug_entry.name == "Rentadora"
-    assert plug_entry.original_name == "Switch (HAM Proxy)"
+    assert plug_entry.original_name == "Switch"
     assert hass.states.get(plug_id).attributes["friendly_name"] in {
         "Rentadora",
         "Air conditioner Rentadora",
@@ -2393,6 +2391,7 @@ async def test_sun_protection_contact_tracks_position_without_running_output(
     monkeypatch.setattr(dt_util, "utcnow", lambda: current_time[0])
     config = {
         CONF_APPLIANCE_TYPE: "sun_protection_contact",
+        CONF_APPLIANCE_CLASS: "awning",
         CONF_RUNNING_ENTITY: "binary_sensor.awning_contact",
         "name": "Awning",
     }
@@ -2406,8 +2405,11 @@ async def test_sun_protection_contact_tracks_position_without_running_output(
         "binary_sensor", DOMAIN, f"{entry.entry_id}_input_running"
     )
     assert position_entity_id is not None
-    assert position_entity_id.endswith("_input_running")
-    assert registry.async_get(position_entity_id).original_name == "State (HAM Proxy)"
+    assert position_entity_id.endswith("_awning_state")
+    assert (
+        registry.async_get(position_entity_id).translation_key
+        == "proxy_awning_state"
+    )
     assert hass.states.get(position_entity_id).state == "off"
     assert hass.states.get(position_entity_id).attributes["device_class"] == "opening"
     assert registry.async_get_entity_id(
@@ -2458,6 +2460,7 @@ async def test_window_and_shutter_durations_are_independent_and_persisted(
     assert window_duration_id is not None
     assert shutter_duration_id is not None
     assert shutter_state_id is not None
+    assert shutter_state_id.endswith("_shutter_state")
     assert hass.states.get(shutter_state_id).attributes["icon"] == "mdi:window-shutter"
     assert registry.async_get(window_duration_id).translation_key == "window_open_duration"
     assert registry.async_get(shutter_duration_id).translation_key == "shutter_open_duration"
@@ -2624,6 +2627,7 @@ async def test_opening_contact_tracks_position_without_running_output(
     monkeypatch.setattr(dt_util, "utcnow", lambda: current_time[0])
     config = {
         CONF_APPLIANCE_TYPE: "opening",
+        CONF_APPLIANCE_CLASS: "door",
         CONF_RUNNING_ENTITY: "binary_sensor.front_door_contact",
         "name": "Front door",
     }
@@ -2637,8 +2641,9 @@ async def test_opening_contact_tracks_position_without_running_output(
         "binary_sensor", DOMAIN, f"{entry.entry_id}_input_running"
     )
     assert position_entity_id is not None
+    assert position_entity_id.endswith("_door_state")
     assert hass.states.get(position_entity_id).state == "off"
-    assert hass.states.get(position_entity_id).attributes["device_class"] == "opening"
+    assert hass.states.get(position_entity_id).attributes["device_class"] == "door"
     assert registry.async_get_entity_id(
         "binary_sensor", DOMAIN, f"{entry.entry_id}_running"
     ) is None
@@ -2698,12 +2703,16 @@ async def test_window_contact_always_uses_window_class_proxy(
     entity_registry = er.async_get(hass)
     source_registry_entry = entity_registry.async_get(source_entity.entity_id)
     assert source_registry_entry is not None
-    assert source_registry_entry.device_id is None
+    expected_source_device_id = (
+        appliance_device.id if legacy_direct_attachment else None
+    )
+    assert source_registry_entry.device_id == expected_source_device_id
 
     proxy_entity_id = entity_registry.async_get_entity_id(
         "binary_sensor", DOMAIN, f"{entry.entry_id}_input_running"
     )
     assert proxy_entity_id is not None
+    assert proxy_entity_id.endswith("_window_state")
     assert hass.states.get(proxy_entity_id).attributes["device_class"] == "window"
     assert hass.states.get(source_entity.entity_id).attributes["device_class"] == "opening"
     assert entity_registry.async_get(proxy_entity_id).device_id == _async_appliance_device_id(
@@ -2711,6 +2720,10 @@ async def test_window_contact_always_uses_window_class_proxy(
     )
 
     assert await hass.config_entries.async_unload(entry.entry_id)
+    assert (
+        entity_registry.async_get(source_entity.entity_id).device_id
+        == expected_source_device_id
+    )
 
 
 @pytest.mark.asyncio
@@ -2733,6 +2746,7 @@ async def test_access_contact_wrapper_is_labeled_as_open_closed_state(
         "binary_sensor", DOMAIN, f"{entry.entry_id}_input_running"
     )
     assert state_entity_id is not None
+    assert state_entity_id.endswith("_access_state")
     assert registry.async_get(state_entity_id).translation_key == "proxy_access_state"
     assert hass.states.get(state_entity_id).attributes["device_class"] == "opening"
     assert hass.states.get(state_entity_id).state == "off"
@@ -2744,10 +2758,15 @@ async def test_access_contact_wrapper_is_labeled_as_open_closed_state(
 
 
 @pytest.mark.parametrize(
-    ("appliance_class", "expected_device_class", "expected_translation_key"),
     (
-        ("access", BinarySensorDeviceClass.OPENING, "access_state"),
-        ("door", BinarySensorDeviceClass.DOOR, "door_state"),
+        "appliance_class",
+        "expected_device_class",
+        "expected_translation_key",
+        "expected_entity_id_suffix",
+    ),
+    (
+        ("access", BinarySensorDeviceClass.OPENING, "access_state", "_access_state"),
+        ("door", BinarySensorDeviceClass.DOOR, "door_state", "_door_state"),
     ),
 )
 @pytest.mark.asyncio
@@ -2758,6 +2777,7 @@ async def test_opening_cover_uses_device_class_and_tracks_open_interval(
     appliance_class,
     expected_device_class,
     expected_translation_key,
+    expected_entity_id_suffix,
 ):
     current_time = [datetime.now(timezone.utc)]
     monkeypatch.setattr(dt_util, "utcnow", lambda: current_time[0])
@@ -2777,6 +2797,7 @@ async def test_opening_cover_uses_device_class_and_tracks_open_interval(
         "binary_sensor", DOMAIN, f"{entry.entry_id}_running"
     )
     assert state_entity_id is not None
+    assert state_entity_id.endswith(expected_entity_id_suffix)
     assert (
         registry.async_get(state_entity_id).translation_key
         == expected_translation_key
@@ -3128,9 +3149,7 @@ async def test_all_profile_inputs_are_represented_without_reassigning_sources(
             ),
             device_id=(
                 source_device.id
-                if input_config.domain != "climate"
-                and not input_config.always_wrap_source
-                and index % 2 == 1
+                if index % 2 == 1
                 else None
             ),
         )
@@ -3210,11 +3229,6 @@ async def test_all_profile_inputs_are_represented_without_reassigning_sources(
                 DOMAIN,
                 f"{entry.entry_id}_{input_config.domain}_proxy",
             )
-            if original_device_id is None:
-                assert source.device_id == device_id
-                assert wrapper_id is None
-                continue
-
             assert source.device_id == original_device_id
             assert wrapper_id is not None
             wrapper = integration_registry.async_get(wrapper_id)
@@ -3222,27 +3236,22 @@ async def test_all_profile_inputs_are_represented_without_reassigning_sources(
             assert wrapper.device_id == device_id
             assert wrapper_id.endswith(f"_{input_config.domain}_proxy")
             assert wrapper.original_name is not None
-            assert wrapper.original_name.endswith("(HAM Proxy)")
-            assert hass.states.get(wrapper_id).attributes["friendly_name"].endswith(
-                "(HAM Proxy)"
-            )
+            assert "(HAM Proxy)" not in wrapper.original_name
+            assert "(HAM Proxy)" not in hass.states.get(
+                wrapper_id
+            ).attributes["friendly_name"]
             assert hass.states.get(wrapper_id).attributes["source_entity"] == source_entity_id
             continue
 
         if input_config.domain == "alarm_control_panel":
-            assert source.device_id == (
-                device_id if original_device_id is None else original_device_id
-            )
+            assert source.device_id == original_device_id
             proxy_id = integration_registry.async_get_entity_id(
                 "alarm_control_panel",
                 DOMAIN,
                 f"{entry.entry_id}_alarm_control_panel_proxy",
             )
-            if original_device_id is None:
-                assert proxy_id is None
-            else:
-                assert proxy_id is not None
-                assert integration_registry.async_get(proxy_id).device_id == device_id
+            assert proxy_id is not None
+            assert integration_registry.async_get(proxy_id).device_id == device_id
             continue
 
         if not input_config.requires_source_representation:
@@ -3254,18 +3263,6 @@ async def test_all_profile_inputs_are_represented_without_reassigning_sources(
             if input_config in profile.inputs_requiring_wrapper
             else f"{entry.entry_id}_{input_config.output_entity}"
         )
-        always_wrap = input_config.always_wrap_source
-        if (
-            original_device_id is None
-            and not always_wrap
-            and input_config.output_entity != "power"
-        ):
-            assert source.device_id == device_id
-            assert integration_registry.async_get_entity_id(
-                input_config.domain, DOMAIN, unique_id
-            ) is None
-            continue
-
         assert source.device_id == original_device_id
         wrapper = next(
             (
@@ -3290,14 +3287,17 @@ async def test_all_profile_inputs_are_represented_without_reassigning_sources(
             assert "(HAM Proxy)" not in wrapper_state.attributes["friendly_name"]
             assert "(HAM Proxy)" not in wrapper.original_name
         else:
-            object_id_suffix = (
-                f"_input_{input_config.config_key.removesuffix('_entity')}"
-                if input_config in profile.inputs_requiring_wrapper
-                else f"_{input_config.output_entity}"
-            )
+            if input_config in profile.inputs_requiring_wrapper:
+                object_id_suffix = (
+                    f"_input_{input_config.config_key.removesuffix('_entity')}"
+                )
+            elif input_config.output_entity == "shutter":
+                object_id_suffix = "_shutter_state"
+            else:
+                object_id_suffix = f"_{input_config.output_entity}"
             assert wrapper.entity_id.endswith(object_id_suffix)
-            assert wrapper_state.attributes["friendly_name"].endswith("(HAM Proxy)")
-            assert wrapper.original_name.endswith("(HAM Proxy)")
+            assert "(HAM Proxy)" not in wrapper_state.attributes["friendly_name"]
+            assert "(HAM Proxy)" not in wrapper.original_name
         assert wrapper_state.attributes["source_entity"] == source_entity_id
         if input_config in profile.inputs_requiring_wrapper:
             assert wrapper_state.attributes["device_class"] == "opening"
@@ -3341,6 +3341,13 @@ async def test_all_profile_inputs_are_represented_without_reassigning_sources(
                 expected = "off"
             await hass.async_block_till_done()
             assert hass.states.get(wrapper.entity_id).state == expected
+
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    for _, source_entity_id, original_device_id in input_entities:
+        source = source_registry.async_get(source_entity_id)
+        assert source is not None
+        assert source.device_id == original_device_id
 
     assert await hass.config_entries.async_unload(entry.entry_id)
     for input_config, source_entity_id, original_device_id in input_entities:
@@ -3518,6 +3525,7 @@ def test_sun_protection_cover_running_sensor_availability(hass, cover_state):
     sensor.hass = hass
 
     assert sensor._attr_translation_key == "awning_state"
+    assert sensor.suggested_object_id == "awning_state"
     assert sensor._attr_device_class == BinarySensorDeviceClass.OPENING
     assert sensor.available
 
@@ -3701,7 +3709,7 @@ async def test_refrigerator_creates_only_its_declared_entities(
 
 
 @pytest.mark.asyncio
-async def test_unassigned_appliance_plug_is_attached_without_duplicate(
+async def test_unassigned_appliance_plug_is_wrapped_without_modifying_source(
     hass, enable_custom_integrations
 ):
     source_entry = MockConfigEntry(domain="plug_source")
@@ -3727,10 +3735,12 @@ async def test_unassigned_appliance_plug_is_attached_without_duplicate(
     assert await hass.config_entries.async_setup(entry.entry_id)
     device_id = _async_appliance_device_id(hass, entry)
     assert device_id is not None
-    assert er.async_get(hass).async_get(source_entity.entity_id).device_id == device_id
-    assert er.async_get(hass).async_get_entity_id(
+    assert er.async_get(hass).async_get(source_entity.entity_id).device_id is None
+    plug_id = er.async_get(hass).async_get_entity_id(
         "switch", DOMAIN, f"{entry.entry_id}_plug"
-    ) is None
+    )
+    assert plug_id is not None
+    assert er.async_get(hass).async_get(plug_id).device_id == device_id
 
     assert await hass.config_entries.async_unload(entry.entry_id)
     assert er.async_get(hass).async_get(source_entity.entity_id).device_id is None
@@ -3869,7 +3879,7 @@ async def test_power_and_energy_sources_follow_association_state_on_setup_and_re
     appliance_device_id = _async_appliance_device_id(hass, entry)
     assert appliance_device_id is not None
     assert registry.async_get(power.entity_id).device_id is None
-    assert registry.async_get(media_player.entity_id).device_id == appliance_device_id
+    assert registry.async_get(media_player.entity_id).device_id is None
     assert registry.async_get(energy.entity_id).device_id is None
     power_entity_id = registry.async_get_entity_id(
         "sensor", DOMAIN, f"{entry.entry_id}_power"
@@ -3895,7 +3905,7 @@ async def test_power_and_energy_sources_follow_association_state_on_setup_and_re
 
     registry.async_update_entity(power.entity_id, device_id=appliance_device_id)
     assert await hass.config_entries.async_reload(entry.entry_id)
-    assert registry.async_get(power.entity_id).device_id is None
+    assert registry.async_get(power.entity_id).device_id == appliance_device_id
     assert registry.async_get_entity_id(
         "sensor", DOMAIN, f"{entry.entry_id}_power"
     ) == power_entity_id
@@ -3904,7 +3914,7 @@ async def test_power_and_energy_sources_follow_association_state_on_setup_and_re
     assert power_output.original_name == "Current Power"
 
     assert await hass.config_entries.async_unload(entry.entry_id)
-    assert registry.async_get(power.entity_id).device_id is None
+    assert registry.async_get(power.entity_id).device_id == appliance_device_id
     registry.async_update_entity(power.entity_id, device_id=source_device.id)
     assert await hass.config_entries.async_setup(entry.entry_id)
     assert registry.async_get(power.entity_id).device_id == source_device.id
@@ -4766,7 +4776,7 @@ async def test_plug_off_alarm_repeats_pauses_persists_and_rearms(
 @pytest.mark.parametrize(
     "appliance_type", ("thermostat_climate", "air_conditioner_climate")
 )
-async def test_unassigned_climate_source_is_attached_and_tracked(
+async def test_unassigned_climate_source_is_wrapped_and_tracked(
     hass, enable_custom_integrations, appliance_type
 ):
     climate_entry = MockConfigEntry(domain="climate_source")
@@ -4816,11 +4826,12 @@ async def test_unassigned_climate_source_is_attached_and_tracked(
     registered_climate = er.async_get(hass).async_get(climate_entity.entity_id)
     assert registered_climate is not None
     assert registered_climate.config_entry_id == climate_entry.entry_id
-    assert registered_climate.device_id == device_id
+    assert registered_climate.device_id is None
     proxy_entity_id = er.async_get(hass).async_get_entity_id(
         "climate", DOMAIN, f"{appliance_type}_climate_proxy"
     )
-    assert proxy_entity_id is None
+    assert proxy_entity_id is not None
+    assert er.async_get(hass).async_get(proxy_entity_id).device_id == device_id
     assert entry.runtime_data.detector.is_running
 
     hass.states.async_set(
@@ -4843,7 +4854,7 @@ async def test_unassigned_climate_source_is_attached_and_tracked(
     await hass.async_block_till_done()
     assert entry.runtime_data.detector.is_running
 
-    assert er.async_get(hass).async_get(climate_entity.entity_id).device_id == device_id
+    assert er.async_get(hass).async_get(climate_entity.entity_id).device_id is None
 
     appliance_record = dict(entry.data["appliances"][0])
     appliance_data = dict(appliance_record["data"])
@@ -4855,12 +4866,12 @@ async def test_unassigned_climate_source_is_attached_and_tracked(
     )
     await hass.async_block_till_done()
     assert er.async_get(hass).async_get(climate_entity.entity_id).device_id is None
-    assert er.async_get(hass).async_get(replacement_climate.entity_id).device_id == device_id
+    assert er.async_get(hass).async_get(replacement_climate.entity_id).device_id is None
     assert (
         er.async_get(hass).async_get_entity_id(
             "climate", DOMAIN, f"{appliance_type}_climate_proxy"
         )
-        is None
+        is not None
     )
 
     appliance_record = dict(entry.data["appliances"][0])
@@ -5545,12 +5556,12 @@ async def test_climate_mode_transitions_run_start_and_finish_actions(
         dr.async_get(hass), identifiers={(DOMAIN, appliance_id)}
     )
     assert appliance_device is not None
-    assert er.async_get(hass).async_get(climate_entity.entity_id).device_id == (
-        appliance_device.id
-    )
-    assert entity_registry.async_get_entity_id(
+    assert er.async_get(hass).async_get(climate_entity.entity_id).device_id is None
+    climate_proxy_id = entity_registry.async_get_entity_id(
         "climate", DOMAIN, f"{appliance_id}_climate_proxy"
-    ) is None
+    )
+    assert climate_proxy_id is not None
+    assert entity_registry.async_get(climate_proxy_id).device_id == appliance_device.id
     assert hass.states.get(running_entity_id).state == "off"
 
     transitions: list[str] = []
@@ -5673,7 +5684,7 @@ async def test_climate_entity_with_existing_parent_is_not_reassigned(
         _async_appliance_device_id(hass, entry)
     )
     proxy = er.async_get(hass).async_get(proxy_entity_id)
-    assert proxy.original_name == "Climate (HAM Proxy)"
+    assert proxy.original_name == "Climate"
     assert await hass.config_entries.async_unload(entry.entry_id)
     assert er.async_get(hass).async_get(climate_entity.entity_id).device_id == (
         existing_device.id
@@ -5688,7 +5699,7 @@ async def test_climate_entity_with_existing_parent_is_not_reassigned(
         ("lock_source", "lock", "front_door", "opening", CONF_LOCK_ENTITY),
     ],
 )
-async def test_unassigned_cover_and_lock_sources_are_attached_directly(
+async def test_unassigned_cover_and_lock_sources_are_wrapped_without_modification(
     hass,
     enable_custom_integrations,
     source_domain,
@@ -5723,18 +5734,17 @@ async def test_unassigned_cover_and_lock_sources_are_attached_directly(
     assert await hass.config_entries.async_setup(appliance_entry.entry_id)
     device_id = _async_appliance_device_id(hass, appliance_entry)
     assert device_id is not None
-    attached_source = er.async_get(hass).async_get(source_entity.entity_id)
-    assert attached_source.device_id == device_id
-    assert attached_source.name == "pany porta"
-    assert attached_source.original_name == "pany porta"
-    assert (
-        er.async_get(hass).async_get_entity_id(
-            entity_domain,
-            DOMAIN,
-            f"{appliance_entry.entry_id}_{entity_domain}_proxy",
-        )
-        is None
+    source = er.async_get(hass).async_get(source_entity.entity_id)
+    assert source.device_id is None
+    assert source.name == "pany porta"
+    assert source.original_name == "pany porta"
+    proxy_id = er.async_get(hass).async_get_entity_id(
+        entity_domain,
+        DOMAIN,
+        f"{appliance_entry.entry_id}_{entity_domain}_proxy",
     )
+    assert proxy_id is not None
+    assert er.async_get(hass).async_get(proxy_id).device_id == device_id
     assert await hass.config_entries.async_unload(appliance_entry.entry_id)
     assert er.async_get(hass).async_get(source_entity.entity_id).device_id is None
 
@@ -5780,7 +5790,7 @@ async def test_lock_source_with_existing_parent_uses_named_visible_proxy(
     assert proxy_id.endswith("_lock_proxy")
     proxy = er.async_get(hass).async_get(proxy_id)
     assert proxy.device_id == _async_appliance_device_id(hass, entry)
-    expected_proxy_name = "Lock (HAM Proxy)"
+    expected_proxy_name = "Lock"
     assert proxy.original_name == expected_proxy_name
     assert proxy.hidden_by is None
     assert hass.states.get(proxy_id).attributes["friendly_name"].endswith(
@@ -5796,10 +5806,10 @@ async def test_lock_source_with_existing_parent_uses_named_visible_proxy(
 @pytest.mark.parametrize(
     ("device_class", "expected_name"),
     [
-        ("awning", "Awning (HAM Proxy)"),
-        ("blind", "Blind (HAM Proxy)"),
-        ("shutter", "Shutter (HAM Proxy)"),
-        ("custom", "Cover (HAM Proxy)"),
+        ("awning", "Awning"),
+        ("blind", "Blind"),
+        ("shutter", "Shutter"),
+        ("custom", "Cover"),
     ],
 )
 async def test_cover_proxy_fallback_uses_source_device_class(
@@ -5886,11 +5896,11 @@ async def test_associated_shutter_cover_proxy_uses_shutter_name(
     assert proxy_id is not None
     proxy = er.async_get(hass).async_get(proxy_id)
     assert proxy.translation_key == "cover_proxy_shutter"
-    assert proxy.original_name == "Persiana (HAM Proxy)"
+    assert proxy.original_name == "Persiana"
     assert (
         hass.states.get(proxy_id)
         .attributes["friendly_name"]
-        .endswith("Persiana (HAM Proxy)")
+        .endswith("Persiana")
     )
     assert er.async_get(hass).async_get(source_entity.entity_id).device_id == (
         source_device.id
@@ -6278,6 +6288,41 @@ async def test_unavailable_input_creates_and_resolves_repair_issue(
     assert issue_registry.async_get_issue(DOMAIN, issue_id) is None
     await first_runtime.async_unload()
     await second_runtime.async_unload()
+
+
+@pytest.mark.asyncio
+async def test_unknown_media_player_does_not_create_repair_issue(hass):
+    config = {
+        CONF_APPLIANCE_TYPE: "screen_media_player",
+        CONF_MEDIA_PLAYER_ENTITY: "media_player.ir_controlled_screen",
+        "name": "IR-controlled screen",
+    }
+    hass.states.async_set(config[CONF_MEDIA_PLAYER_ENTITY], "unknown")
+    entry = MockConfigEntry(domain=DOMAIN, data=config)
+    entry.add_to_hass(hass)
+    runtime = ApplianceRuntime(hass, entry, config)
+    await runtime.async_setup()
+
+    issue_registry = async_get_issue_registry(hass)
+    issue_id = f"input_unavailable_{config[CONF_MEDIA_PLAYER_ENTITY]}"
+    assert issue_registry.async_get_issue(DOMAIN, issue_id) is None
+
+    hass.states.async_set(config[CONF_MEDIA_PLAYER_ENTITY], "unavailable")
+    await hass.async_block_till_done()
+    assert issue_registry.async_get_issue(DOMAIN, issue_id) is not None
+
+    hass.states.async_set(config[CONF_MEDIA_PLAYER_ENTITY], "unknown")
+    await hass.async_block_till_done()
+    assert issue_registry.async_get_issue(DOMAIN, issue_id) is None
+
+    hass.states.async_remove(config[CONF_MEDIA_PLAYER_ENTITY])
+    await hass.async_block_till_done()
+    assert issue_registry.async_get_issue(DOMAIN, issue_id) is not None
+
+    hass.states.async_set(config[CONF_MEDIA_PLAYER_ENTITY], "unknown")
+    await hass.async_block_till_done()
+    assert issue_registry.async_get_issue(DOMAIN, issue_id) is None
+    await runtime.async_unload()
 
 
 @pytest.mark.asyncio

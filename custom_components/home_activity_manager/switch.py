@@ -13,9 +13,6 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from .const import CONF_PLUG_ENTITY, DOMAIN
 from .const import CONF_APPLIANCE_CLASS
 from .device import appliance_device_info
-from .entity_proxy import (
-    use_source_entity_on_appliance,
-)
 from .entity_id import EnglishEntityIdMixin
 from .runtime import ApplianceRuntime, entry_runtimes
 
@@ -106,15 +103,6 @@ async def async_setup_entry(
     for runtime in entry_runtimes(entry):
         appliance_id = getattr(runtime, "appliance_id", entry.entry_id)
         source_entity_id = runtime.config.get(CONF_PLUG_ENTITY)
-        if source_entity_id and use_source_entity_on_appliance(
-            hass, entry, runtime, source_entity_id
-        ):
-            entity_id = registry.async_get_entity_id(
-                "switch", DOMAIN, f"{appliance_id}_plug"
-            )
-            if entity_id is not None:
-                registry.async_remove(entity_id)
-            continue
         if source_entity_id:
             async_add_entities([AppliancePlugSwitch(runtime, entry)])
             continue

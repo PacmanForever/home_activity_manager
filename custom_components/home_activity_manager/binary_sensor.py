@@ -29,10 +29,6 @@ from .const import (
 )
 from .device import appliance_device_info
 from .entity_id import EnglishEntityIdMixin
-from .entity_proxy import (
-    release_source_entity_from_appliance,
-    use_source_entity_on_appliance,
-)
 from .runtime import ApplianceRuntime, entry_runtimes
 
 
@@ -112,15 +108,22 @@ class ApplianceBinarySensor(EnglishEntityIdMixin, BinarySensorEntity):
         self._value_fn = value_fn
         self._source_entity_id = source_entity_id
         self._attr_unique_id = f"{getattr(runtime, 'appliance_id', entry.entry_id)}_{key}"
-        self._set_english_entity_id(key)
-        self._attr_translation_key = key
-        if source_entity_id:
-            self._attr_has_entity_name = True
-            self._attr_translation_key = f"proxy_{key}"
         appliance_class = runtime.config.get(CONF_APPLIANCE_CLASS)
         detection_sources = getattr(
             getattr(runtime, "profile", None), "detection_sources", ()
         )
+        entity_id_suffix = key
+        if key == "running" and "cover" in detection_sources:
+            entity_id_suffix = _STATE_TRANSLATION_KEYS.get(
+                appliance_class, entity_id_suffix
+            )
+        elif key == "shutter":
+            entity_id_suffix = "shutter_state"
+        self._set_english_entity_id(entity_id_suffix)
+        self._attr_translation_key = key
+        if source_entity_id:
+            self._attr_has_entity_name = True
+            self._attr_translation_key = f"proxy_{key}"
         if key == "running" and "cover" in detection_sources:
             self._attr_translation_key = _state_translation_key(appliance_class)
         elif key == "shutter":
@@ -283,7 +286,15 @@ class ApplianceInputBinarySensor(EnglishEntityIdMixin, BinarySensorEntity):
         self._attr_unique_id = (
             f"{getattr(runtime, 'appliance_id', entry.entry_id)}_input_{input_name}"
         )
-        self._set_english_entity_id(f"input_{input_name}")
+        appliance_class = runtime.config.get(
+            CONF_APPLIANCE_CLASS
+        ) or runtime.config.get(CONF_APPLIANCE_TYPE)
+        entity_id_suffix = f"input_{input_name}"
+        if input_config.config_key == CONF_RUNNING_ENTITY:
+            entity_id_suffix = _STATE_TRANSLATION_KEYS.get(
+                appliance_class, entity_id_suffix
+            )
+        self._set_english_entity_id(entity_id_suffix)
         if input_config.config_key == CONF_RUNNING_ENTITY:
             self._attr_translation_key = (
                 f"proxy_{_state_translation_key(runtime.config.get(CONF_APPLIANCE_CLASS))}"
@@ -295,9 +306,6 @@ class ApplianceInputBinarySensor(EnglishEntityIdMixin, BinarySensorEntity):
         )
         device_class: BinarySensorDeviceClass | None = None
         if input_config.config_key == CONF_RUNNING_ENTITY:
-            appliance_class = runtime.config.get(
-                CONF_APPLIANCE_CLASS
-            ) or runtime.config.get(CONF_APPLIANCE_TYPE)
             device_class = _opening_device_class(appliance_class)
         if device_class is None and input_config.device_classes:
             device_class = BinarySensorDeviceClass(input_config.device_classes[0])
@@ -371,7 +379,6 @@ async def async_setup_entry(
         entity_prefixes.add(f"{appliance_id}_")
         runtime_entities = []
         proxy_sources: dict[str, str] = {}
-        directly_attached_outputs: set[str] = set()
         for input_config in runtime.profile.sensor_inputs:
             if (
                 input_config.domain != "binary_sensor"
@@ -382,12 +389,7 @@ async def async_setup_entry(
             source_entity_id = runtime.config.get(input_config.config_key)
             if source_entity_id is None:
                 continue
-            if use_source_entity_on_appliance(
-                hass, entry, runtime, source_entity_id
-            ):
-                directly_attached_outputs.add(input_config.output_entity)
-            else:
-                proxy_sources[input_config.output_entity] = source_entity_id
+            proxy_sources[input_config.output_entity] = source_entity_id
         if "running" in runtime.profile.output_entities:
             running_device_class = BinarySensorDeviceClass.RUNNING
             if "cover" in runtime.profile.detection_sources:
@@ -428,7 +430,6 @@ async def async_setup_entry(
         if (
             "door" in runtime.profile.output_entities
             and runtime.config.get(CONF_DOOR_ENTITY)
-            and "door" not in directly_attached_outputs
         ):
             runtime_entities.append(
                 ApplianceBinarySensor(
@@ -479,7 +480,6 @@ async def async_setup_entry(
         if (
             "mail_slot" in runtime.profile.output_entities
             and runtime.config.get(CONF_MAIL_SLOT_ENTITY)
-            and "mail_slot" not in directly_attached_outputs
         ):
             runtime_entities.append(
                 ApplianceBinarySensor(
@@ -497,7 +497,6 @@ async def async_setup_entry(
                 runtime.config.get(CONF_SHUTTER_CONTACT_ENTITY)
                 or runtime.config.get(CONF_SHUTTER_COVER_ENTITY)
             )
-            and "shutter" not in directly_attached_outputs
         ):
             runtime_entities.append(
                 ApplianceBinarySensor(
@@ -514,20 +513,6 @@ async def async_setup_entry(
             if (
                 input_config.domain != "binary_sensor"
                 or not runtime.config.get(input_config.config_key)
-            ):
-                continue
-            source_entity_id = runtime.config[input_config.config_key]
-            always_proxy_window_contact = (
-                runtime.config.get(CONF_APPLIANCE_TYPE) == "opening"
-                and runtime.config.get(CONF_APPLIANCE_CLASS) == "window"
-                and input_config.config_key == CONF_RUNNING_ENTITY
-            )
-            if always_proxy_window_contact:
-                release_source_entity_from_appliance(
-                    hass, entry, runtime, source_entity_id
-                )
-            elif use_source_entity_on_appliance(
-                hass, entry, runtime, source_entity_id
             ):
                 continue
             input_wrappers.append(input_config)

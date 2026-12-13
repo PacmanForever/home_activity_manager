@@ -6,92 +6,11 @@ from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers import device_registry as dr, entity_registry as er
 
 from .const import DOMAIN
 from .device import appliance_device_info
 from .entity_id import EnglishEntityIdMixin
 from .runtime import ApplianceRuntime
-
-
-def use_source_entity_on_appliance(
-    hass: HomeAssistant,
-    entry: ConfigEntry,
-    runtime: ApplianceRuntime,
-    source_entity_id: str,
-) -> bool:
-    """Use an unassigned source entity directly on its appliance device."""
-    entity_registry = er.async_get(hass)
-    source_entry = entity_registry.async_get(source_entity_id)
-    if source_entry is None:
-        return False
-
-    appliance_device = dr.async_get(hass).async_get_or_create(
-        config_entry_id=entry.entry_id,
-        **appliance_device_info(entry, runtime.config, hass),
-    )
-    if source_entry.device_id not in (None, appliance_device.id):
-        return False
-    if source_entry.device_id is None:
-        entity_registry.async_update_entity(
-            source_entity_id, device_id=appliance_device.id
-        )
-    runtime._ham_directly_attached_entities[source_entity_id] = appliance_device.id
-    return True
-
-
-def release_source_entity_from_appliance(
-    hass: HomeAssistant,
-    entry: ConfigEntry,
-    runtime: ApplianceRuntime,
-    source_entity_id: str,
-) -> None:
-    """Detach a source entity previously associated with its appliance by HAM."""
-    entity_registry = er.async_get(hass)
-    source_entry = entity_registry.async_get(source_entity_id)
-    if source_entry is None:
-        return
-
-    appliance_device = dr.async_get(hass).async_get_or_create(
-        config_entry_id=entry.entry_id,
-        **appliance_device_info(entry, runtime.config, hass),
-    )
-    if source_entry.device_id == appliance_device.id:
-        entity_registry.async_update_entity(source_entity_id, device_id=None)
-
-
-def release_legacy_power_source_association(
-    hass: HomeAssistant,
-    entry: ConfigEntry,
-    runtime: ApplianceRuntime,
-    source_entity_id: str,
-) -> None:
-    """Detach a power source directly assigned to this appliance by an older version."""
-    entity_registry = er.async_get(hass)
-    source_entry = entity_registry.async_get(source_entity_id)
-    if source_entry is None:
-        return
-
-    appliance_device = dr.async_get(hass).async_get_or_create(
-        config_entry_id=entry.entry_id,
-        **appliance_device_info(entry, runtime.config, hass),
-    )
-    if source_entry.device_id == appliance_device.id:
-        entity_registry.async_update_entity(source_entity_id, device_id=None)
-
-
-def release_directly_attached_entities(
-    hass: HomeAssistant, runtime: ApplianceRuntime
-) -> None:
-    """Restore source entities directly attached to an appliance device."""
-    entity_registry = er.async_get(hass)
-    for entity_id, device_id in tuple(
-        runtime._ham_directly_attached_entities.items()
-    ):
-        entity_entry = entity_registry.async_get(entity_id)
-        if entity_entry is not None and entity_entry.device_id == device_id:
-            entity_registry.async_update_entity(entity_id, device_id=None)
-    runtime._ham_directly_attached_entities.clear()
 
 
 def remove_proxy_entity(registry: Any, domain: str, appliance_id: str) -> None:

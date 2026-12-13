@@ -529,10 +529,10 @@ class ConfigFlowSchemaTests(unittest.TestCase):
             "ca.json": "Detecció d’activitat amb interruptor",
         }
         expected_proxy_names = {
-            "strings.json": "Switch (HAM Proxy)",
-            "en.json": "Switch (HAM Proxy)",
-            "es.json": "Interruptor (HAM Proxy)",
-            "ca.json": "Interruptor (HAM Proxy)",
+            "strings.json": "Switch",
+            "en.json": "Switch",
+            "es.json": "Interruptor",
+            "ca.json": "Interruptor",
         }
 
         def assert_consistent(value, path: str) -> None:
@@ -1527,46 +1527,62 @@ class ConfigFlowSchemaTests(unittest.TestCase):
         self.assertEqual(key_shape(translations[1]), expected)
         self.assertEqual(key_shape(translations[2]), expected)
         self.assertEqual(key_shape(translations[3]), expected)
+
+        def assert_translation_strings(value) -> None:
+            if isinstance(value, dict):
+                for child in value.values():
+                    assert_translation_strings(child)
+            elif isinstance(value, list):
+                for child in value:
+                    assert_translation_strings(child)
+            elif isinstance(value, str):
+                self.assertNotIn("HAM Proxy", value)
+                self.assertNotIn("{{", value)
+                self.assertNotIn("}}", value)
+
+        for translation in translations:
+            assert_translation_strings(translation)
+
         expected_proxy_names = (
             {
-                ("climate", "climate_proxy"): "Climate (HAM Proxy)",
-                ("fan", "fan_proxy"): "Fan (HAM Proxy)",
-                ("media_player", "media_player_proxy"): "Media player (HAM Proxy)",
-                ("vacuum", "vacuum_proxy"): "Vacuum (HAM Proxy)",
-                ("lock", "lock_proxy"): "Lock (HAM Proxy)",
-                ("cover", "cover_proxy_awning"): "Awning (HAM Proxy)",
-                ("cover", "cover_proxy_shutter"): "Shutter (HAM Proxy)",
-                ("cover", "cover_proxy"): "Cover (HAM Proxy)",
+                ("climate", "climate_proxy"): "Climate",
+                ("fan", "fan_proxy"): "Fan",
+                ("media_player", "media_player_proxy"): "Media player",
+                ("vacuum", "vacuum_proxy"): "Vacuum",
+                ("lock", "lock_proxy"): "Lock",
+                ("cover", "cover_proxy_awning"): "Awning",
+                ("cover", "cover_proxy_shutter"): "Shutter",
+                ("cover", "cover_proxy"): "Cover",
             },
             {
-                ("climate", "climate_proxy"): "Climate (HAM Proxy)",
-                ("fan", "fan_proxy"): "Fan (HAM Proxy)",
-                ("media_player", "media_player_proxy"): "Media player (HAM Proxy)",
-                ("vacuum", "vacuum_proxy"): "Vacuum (HAM Proxy)",
-                ("lock", "lock_proxy"): "Lock (HAM Proxy)",
-                ("cover", "cover_proxy_awning"): "Awning (HAM Proxy)",
-                ("cover", "cover_proxy_shutter"): "Shutter (HAM Proxy)",
-                ("cover", "cover_proxy"): "Cover (HAM Proxy)",
+                ("climate", "climate_proxy"): "Climate",
+                ("fan", "fan_proxy"): "Fan",
+                ("media_player", "media_player_proxy"): "Media player",
+                ("vacuum", "vacuum_proxy"): "Vacuum",
+                ("lock", "lock_proxy"): "Lock",
+                ("cover", "cover_proxy_awning"): "Awning",
+                ("cover", "cover_proxy_shutter"): "Shutter",
+                ("cover", "cover_proxy"): "Cover",
             },
             {
-                ("climate", "climate_proxy"): "Climatización (HAM Proxy)",
-                ("fan", "fan_proxy"): "Ventilador (HAM Proxy)",
-                ("media_player", "media_player_proxy"): "Reproductor multimedia (HAM Proxy)",
-                ("vacuum", "vacuum_proxy"): "Aspiradora (HAM Proxy)",
-                ("lock", "lock_proxy"): "Cerradura (HAM Proxy)",
-                ("cover", "cover_proxy_awning"): "Toldo (HAM Proxy)",
-                ("cover", "cover_proxy_shutter"): "Persiana (HAM Proxy)",
-                ("cover", "cover_proxy"): "Cubierta (HAM Proxy)",
+                ("climate", "climate_proxy"): "Climatización",
+                ("fan", "fan_proxy"): "Ventilador",
+                ("media_player", "media_player_proxy"): "Reproductor multimedia",
+                ("vacuum", "vacuum_proxy"): "Aspiradora",
+                ("lock", "lock_proxy"): "Cerradura",
+                ("cover", "cover_proxy_awning"): "Toldo",
+                ("cover", "cover_proxy_shutter"): "Persiana",
+                ("cover", "cover_proxy"): "Cubierta",
             },
             {
-                ("climate", "climate_proxy"): "Climatització (HAM Proxy)",
-                ("fan", "fan_proxy"): "Ventilador (HAM Proxy)",
-                ("media_player", "media_player_proxy"): "Reproductor multimèdia (HAM Proxy)",
-                ("vacuum", "vacuum_proxy"): "Aspirador (HAM Proxy)",
-                ("lock", "lock_proxy"): "Pany (HAM Proxy)",
-                ("cover", "cover_proxy_awning"): "Tendal (HAM Proxy)",
-                ("cover", "cover_proxy_shutter"): "Persiana (HAM Proxy)",
-                ("cover", "cover_proxy"): "Coberta (HAM Proxy)",
+                ("climate", "climate_proxy"): "Climatització",
+                ("fan", "fan_proxy"): "Ventilador",
+                ("media_player", "media_player_proxy"): "Reproductor multimèdia",
+                ("vacuum", "vacuum_proxy"): "Aspirador",
+                ("lock", "lock_proxy"): "Pany",
+                ("cover", "cover_proxy_awning"): "Tendal",
+                ("cover", "cover_proxy_shutter"): "Persiana",
+                ("cover", "cover_proxy"): "Coberta",
             },
         )
         for translation, expected_names in zip(translations, expected_proxy_names):
@@ -1575,10 +1591,10 @@ class ConfigFlowSchemaTests(unittest.TestCase):
                     translation["entity"][domain][key]["name"], expected_name
                 )
         expected_alarm_panel_proxy_names = (
-            "Alarm control panel (HAM Proxy)",
-            "Alarm control panel (HAM Proxy)",
-            "Panel de control de alarmas (HAM Proxy)",
-            "Panell de control d’alarmes (HAM Proxy)",
+            "Alarm control panel",
+            "Alarm control panel",
+            "Panel de control de alarmas",
+            "Panell de control d’alarmes",
         )
         for translation, expected_name in zip(
             translations, expected_alarm_panel_proxy_names
@@ -1632,16 +1648,16 @@ class ConfigFlowSchemaTests(unittest.TestCase):
             for key, expected_name in zip(("clear_pending", "reset_energy"), expected_names):
                 self.assertEqual(button_names[key]["name"], expected_name)
         expected_input_names = (
-            ("Motion sensor (HAM Proxy)", "Main-door contact/opening sensor (HAM Proxy)", "Mail-slot contact/opening sensor (HAM Proxy)"),
-            ("Motion sensor (HAM Proxy)", "Main-door contact/opening sensor (HAM Proxy)", "Mail-slot contact/opening sensor (HAM Proxy)"),
-            ("Sensor de movimiento (HAM Proxy)", "Sensor de contacto/apertura de la puerta principal (HAM Proxy)", "Sensor de contacto/apertura de la trampilla (HAM Proxy)"),
-            ("Sensor de moviment (HAM Proxy)", "Sensor de contacte/obertura de la porta principal (HAM Proxy)", "Sensor de contacte/obertura de la portella (HAM Proxy)"),
+            ("Motion sensor", "Main-door contact/opening sensor", "Mail-slot contact/opening sensor"),
+            ("Motion sensor", "Main-door contact/opening sensor", "Mail-slot contact/opening sensor"),
+            ("Sensor de movimiento", "Sensor de contacto/apertura de la puerta principal", "Sensor de contacto/apertura de la trampilla"),
+            ("Sensor de moviment", "Sensor de contacte/obertura de la porta principal", "Sensor de contacte/obertura de la portella"),
         )
         expected_running_names = (
-            "State (HAM Proxy)",
-            "State (HAM Proxy)",
-            "Estado (HAM Proxy)",
-            "Estat (HAM Proxy)",
+            "State",
+            "State",
+            "Estado",
+            "Estat",
         )
         for translation, expected_name in zip(translations, expected_running_names):
             self.assertEqual(
