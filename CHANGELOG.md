@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+## v0.9.83 - 2026-12-13
+
+### Changed
+
+- Use the shared `_ham_proxy` suffix for all native-domain wrappers and the HAM control-switch entity ID, while preserving their unique IDs and existing registered entity IDs.
+
+### Tests
+
+- Verify native-domain wrappers and the control-switch entity use `_ham_proxy` for new IDs and retain existing IDs.
+
 ## v0.9.82 - 2026-12-13
 
 ### Changed

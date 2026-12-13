@@ -34,7 +34,7 @@ class AppliancePlugSwitch(EnglishEntityIdMixin, SwitchEntity):
             if runtime.config.get(CONF_APPLIANCE_CLASS) == "alarm_system"
             else "plug"
         )
-        self._set_english_entity_id("plug")
+        self._set_english_entity_id("ham_proxy")
         self._attr_has_entity_name = True
         self._attr_device_info = appliance_device_info(
             entry, runtime.config, getattr(runtime, "hass", None)
