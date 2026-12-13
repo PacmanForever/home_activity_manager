@@ -1245,7 +1245,7 @@ async def test_new_ham_entity_ids_use_appliance_name_across_languages(
     for domain, unique_id_suffix, expected_entity_id in (
         ("sensor", "last_cycle_duration", "sensor.peixera_last_cycle_duration"),
         ("binary_sensor", "running", "binary_sensor.peixera_running"),
-        ("switch", "plug", "switch.peixera_plug"),
+        ("switch", "plug", "switch.peixera_ham_proxy"),
         ("button", "energy_reset", "button.peixera_energy_reset"),
     ):
         assert registry.async_get_entity_id(
@@ -1684,7 +1684,7 @@ async def test_climate_appliance_exposes_optional_electrical_entities(
         assert power_entry is not None
         assert power_entry.original_name == "Current Power"
     assert plug_id is not None
-    assert plug_id.endswith("_plug")
+    assert plug_id.endswith("_ham_proxy")
     plug_entry = registry.async_get(plug_id)
     assert plug_entry is not None
     assert plug_entry.has_entity_name is True
@@ -3293,6 +3293,8 @@ async def test_all_profile_inputs_are_represented_without_reassigning_sources(
                 )
             elif input_config.output_entity == "shutter":
                 object_id_suffix = "_shutter_state"
+            elif input_config.output_entity == "plug":
+                object_id_suffix = "_ham_proxy"
             else:
                 object_id_suffix = f"_{input_config.output_entity}"
             assert wrapper.entity_id.endswith(object_id_suffix)
