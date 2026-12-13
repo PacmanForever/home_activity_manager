@@ -2393,6 +2393,7 @@ async def test_sun_protection_contact_tracks_position_without_running_output(
     monkeypatch.setattr(dt_util, "utcnow", lambda: current_time[0])
     config = {
         CONF_APPLIANCE_TYPE: "sun_protection_contact",
+        CONF_APPLIANCE_CLASS: "awning",
         CONF_RUNNING_ENTITY: "binary_sensor.awning_contact",
         "name": "Awning",
     }
@@ -2406,8 +2407,11 @@ async def test_sun_protection_contact_tracks_position_without_running_output(
         "binary_sensor", DOMAIN, f"{entry.entry_id}_input_running"
     )
     assert position_entity_id is not None
-    assert position_entity_id.endswith("_input_running")
-    assert registry.async_get(position_entity_id).original_name == "State (HAM Proxy)"
+    assert position_entity_id.endswith("_awning_state")
+    assert (
+        registry.async_get(position_entity_id).translation_key
+        == "proxy_awning_state"
+    )
     assert hass.states.get(position_entity_id).state == "off"
     assert hass.states.get(position_entity_id).attributes["device_class"] == "opening"
     assert registry.async_get_entity_id(
@@ -2458,6 +2462,7 @@ async def test_window_and_shutter_durations_are_independent_and_persisted(
     assert window_duration_id is not None
     assert shutter_duration_id is not None
     assert shutter_state_id is not None
+    assert shutter_state_id.endswith("_shutter_state")
     assert hass.states.get(shutter_state_id).attributes["icon"] == "mdi:window-shutter"
     assert registry.async_get(window_duration_id).translation_key == "window_open_duration"
     assert registry.async_get(shutter_duration_id).translation_key == "shutter_open_duration"
@@ -2624,6 +2629,7 @@ async def test_opening_contact_tracks_position_without_running_output(
     monkeypatch.setattr(dt_util, "utcnow", lambda: current_time[0])
     config = {
         CONF_APPLIANCE_TYPE: "opening",
+        CONF_APPLIANCE_CLASS: "door",
         CONF_RUNNING_ENTITY: "binary_sensor.front_door_contact",
         "name": "Front door",
     }
@@ -2637,8 +2643,9 @@ async def test_opening_contact_tracks_position_without_running_output(
         "binary_sensor", DOMAIN, f"{entry.entry_id}_input_running"
     )
     assert position_entity_id is not None
+    assert position_entity_id.endswith("_door_state")
     assert hass.states.get(position_entity_id).state == "off"
-    assert hass.states.get(position_entity_id).attributes["device_class"] == "opening"
+    assert hass.states.get(position_entity_id).attributes["device_class"] == "door"
     assert registry.async_get_entity_id(
         "binary_sensor", DOMAIN, f"{entry.entry_id}_running"
     ) is None
@@ -2704,6 +2711,7 @@ async def test_window_contact_always_uses_window_class_proxy(
         "binary_sensor", DOMAIN, f"{entry.entry_id}_input_running"
     )
     assert proxy_entity_id is not None
+    assert proxy_entity_id.endswith("_window_state")
     assert hass.states.get(proxy_entity_id).attributes["device_class"] == "window"
     assert hass.states.get(source_entity.entity_id).attributes["device_class"] == "opening"
     assert entity_registry.async_get(proxy_entity_id).device_id == _async_appliance_device_id(
@@ -2733,6 +2741,7 @@ async def test_access_contact_wrapper_is_labeled_as_open_closed_state(
         "binary_sensor", DOMAIN, f"{entry.entry_id}_input_running"
     )
     assert state_entity_id is not None
+    assert state_entity_id.endswith("_access_state")
     assert registry.async_get(state_entity_id).translation_key == "proxy_access_state"
     assert hass.states.get(state_entity_id).attributes["device_class"] == "opening"
     assert hass.states.get(state_entity_id).state == "off"
@@ -2744,10 +2753,15 @@ async def test_access_contact_wrapper_is_labeled_as_open_closed_state(
 
 
 @pytest.mark.parametrize(
-    ("appliance_class", "expected_device_class", "expected_translation_key"),
     (
-        ("access", BinarySensorDeviceClass.OPENING, "access_state"),
-        ("door", BinarySensorDeviceClass.DOOR, "door_state"),
+        "appliance_class",
+        "expected_device_class",
+        "expected_translation_key",
+        "expected_entity_id_suffix",
+    ),
+    (
+        ("access", BinarySensorDeviceClass.OPENING, "access_state", "_access_state"),
+        ("door", BinarySensorDeviceClass.DOOR, "door_state", "_door_state"),
     ),
 )
 @pytest.mark.asyncio
@@ -2758,6 +2772,7 @@ async def test_opening_cover_uses_device_class_and_tracks_open_interval(
     appliance_class,
     expected_device_class,
     expected_translation_key,
+    expected_entity_id_suffix,
 ):
     current_time = [datetime.now(timezone.utc)]
     monkeypatch.setattr(dt_util, "utcnow", lambda: current_time[0])
@@ -2777,6 +2792,7 @@ async def test_opening_cover_uses_device_class_and_tracks_open_interval(
         "binary_sensor", DOMAIN, f"{entry.entry_id}_running"
     )
     assert state_entity_id is not None
+    assert state_entity_id.endswith(expected_entity_id_suffix)
     assert (
         registry.async_get(state_entity_id).translation_key
         == expected_translation_key
@@ -3518,6 +3534,7 @@ def test_sun_protection_cover_running_sensor_availability(hass, cover_state):
     sensor.hass = hass
 
     assert sensor._attr_translation_key == "awning_state"
+    assert sensor.suggested_object_id == "awning_state"
     assert sensor._attr_device_class == BinarySensorDeviceClass.OPENING
     assert sensor.available
 

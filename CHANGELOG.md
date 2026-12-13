@@ -7,10 +7,12 @@
 ### Fixed
 
 - Do not raise a Repairs warning for an `unknown` media-player source, which can be expected for IR-controlled devices without state feedback. Missing or `unavailable` media-player entities still raise a warning.
+- Use class-specific entity IDs for opening states and `_shutter_state` for shutter state, instead of internal detector keys.
 
 ### Tests
 
 - Verify unknown media-player states clear or avoid Repairs issues, while unavailable and missing sources still raise them.
+- Verify opening and shutter state entity IDs describe their displayed meaning.
 
 ## v0.9.80 - 2026-12-09
 
