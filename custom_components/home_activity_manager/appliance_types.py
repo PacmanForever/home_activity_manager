@@ -1479,8 +1479,8 @@ APPLIANCE_DETECTION_MODEL_NAMES = {
     },
     "alarm_control_panel": {
         "en": "Alarm control panel",
-        "ca": "Panell de control d’alarmes",
-        "es": "Panel de control de alarmas",
+        "ca": "Panell de control d’alarma",
+        "es": "Panel de control de alarma",
     },
 }
 

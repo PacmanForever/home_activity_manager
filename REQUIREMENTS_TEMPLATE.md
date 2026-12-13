@@ -113,7 +113,7 @@ Petits electrodomèstics (small_appliances)
 Seguretat (security)
 `-- Sistema d'alarma (alarm_system)
 	|-- Interruptor (alarm_switch)
-	`-- Panell de control d'alarmes (alarm_control_panel)
+	`-- Panell de control d'alarma (alarm_control_panel)
 ```
 
 Els noms entre parèntesis són identificadors de perfil, no nivells addicionals. Els perfils de rentat i refrigeració comparteixen ara `large_appliances` sense canviar els identificadors ni la configuració de cada aparell. `aquarium_plug` requereix un interruptor com a font d'activitat; `aquarium_power` requereix un sensor de potència i pot tenir un interruptor de control opcional. Tots dos poden exposar lectures opcionals de lluminositat, temperatura de l'aigua, pH i nivell d'aigua; la lluminositat és una lectura, no un control d'entitat `light`. Porta, corredís i finestra comparteixen el perfil de contacte `opening`; només la porta convencional ofereix també `opening_cover`, on el cover representa la mateixa porta. La classe Access ofereix el contacte `access_contact` o un cover principal `opening_cover`, amb pany opcional i sense una segona persiana associada. La persiana associada és una capacitat opcional del perfil de porta per contacte, no una classe de protecció solar. Blind deixa d'estar disponible en les noves configuracions de protecció solar, però les entrades legacy amb classe `blind` han de continuar sent editables.

@@ -297,6 +297,14 @@ class ConfigFlowSchemaTests(unittest.TestCase):
             get_appliance_model("mailbox_slot"),
             "Deliveries · Mailbox · Mail-slot contact/opening sensor",
         )
+        self.assertEqual(
+            get_appliance_model("alarm_control_panel", "alarm_system", "ca"),
+            "Seguretat · Sistema d’alarma · Panell de control d’alarma",
+        )
+        self.assertEqual(
+            get_appliance_model("alarm_control_panel", "alarm_system", "es"),
+            "Seguridad · Sistema de alarma · Panel de control de alarma",
+        )
 
     def test_device_models_include_details_for_all_grouped_profiles(self) -> None:
         for group, classes in APPLIANCE_GROUPS.items():
@@ -499,6 +507,114 @@ class ConfigFlowSchemaTests(unittest.TestCase):
             self.assertEqual(
                 translation["entity"]["sensor"]["alarm_state"]["state"],
                 expected[filename],
+            )
+
+    def test_alarm_control_panel_labels_are_singular_in_all_languages(self) -> None:
+        root = Path(__file__).parents[2] / "custom_components" / "home_activity_manager"
+        expected = {
+            "strings.json": {
+                "sensor_title": "Alarm control panel sensors",
+                "sensor_label": "Alarm control panel (required)",
+                "mode_description": (
+                    "Choose a switch or an alarm control panel as the activity source."
+                ),
+                "mode_option": "Activity detection with an alarm control panel",
+                "appliance_type": "Alarm system (alarm control panel)",
+                "entity_name": "Alarm control panel",
+                "arming_description": (
+                    "Runs when this alarm control panel enters the arming state."
+                ),
+            },
+            "en.json": {
+                "sensor_title": "Alarm control panel sensors",
+                "sensor_label": "Alarm control panel (required)",
+                "mode_description": (
+                    "Choose a switch or an alarm control panel as the activity source."
+                ),
+                "mode_option": "Activity detection with an alarm control panel",
+                "appliance_type": "Alarm system (alarm control panel)",
+                "entity_name": "Alarm control panel",
+                "arming_description": (
+                    "Runs when this alarm control panel enters the arming state."
+                ),
+            },
+            "es.json": {
+                "sensor_title": "Sensores del panel de control de alarma",
+                "sensor_label": "Panel de control de alarma (obligatorio)",
+                "mode_description": (
+                    "Elige un interruptor o un panel de control de alarma "
+                    "como fuente de actividad."
+                ),
+                "mode_option": "Detección de actividad con panel de control de alarma",
+                "appliance_type": "Sistema de alarma (panel de control de alarma)",
+                "entity_name": "Panel de control de alarma",
+                "arming_description": (
+                    "Se ejecutan cuando este panel de control de alarma "
+                    "entra en el estado de armado."
+                ),
+            },
+            "ca.json": {
+                "sensor_title": "Sensors del panell de control d’alarma",
+                "sensor_label": "Panell de control d’alarma (obligatori)",
+                "mode_description": (
+                    "Tria un interruptor o un panell de control d’alarma "
+                    "com a font d’activitat."
+                ),
+                "mode_option": "Detecció d’activitat amb panell de control d’alarma",
+                "appliance_type": "Sistema d’alarma (panell de control d’alarma)",
+                "entity_name": "Panell de control d’alarma",
+                "arming_description": (
+                    "S’executen quan aquest panell de control d’alarma "
+                    "entra a l’estat d’armat."
+                ),
+            },
+        }
+        paths = {
+            "strings.json": root / "strings.json",
+            "en.json": root / "translations" / "en.json",
+            "es.json": root / "translations" / "es.json",
+            "ca.json": root / "translations" / "ca.json",
+        }
+
+        for filename, path in paths.items():
+            translation = json.loads(path.read_text(encoding="utf-8"))
+            labels = expected[filename]
+            for flow in ("config", "options"):
+                sensor_step = translation[flow]["step"]["sensors_alarm_control_panel"]
+                self.assertEqual(sensor_step["title"], labels["sensor_title"])
+                self.assertEqual(
+                    sensor_step["data"]["alarm_control_panel_entity"],
+                    labels["sensor_label"],
+                )
+                mode_step = translation[flow]["step"]["activity_mode_security"]
+                self.assertEqual(
+                    mode_step["data_description"]["activity_mode"],
+                    labels["mode_description"],
+                )
+
+            self.assertEqual(
+                translation["selector"]["activity_mode_security"]["options"][
+                    "alarm_control_panel"
+                ],
+                labels["mode_option"],
+            )
+            self.assertEqual(
+                translation["selector"]["appliance_type"]["options"][
+                    "alarm_control_panel"
+                ],
+                labels["appliance_type"],
+            )
+            self.assertEqual(
+                translation["entity"]["alarm_control_panel"][
+                    "alarm_control_panel_proxy"
+                ]["name"],
+                labels["entity_name"],
+            )
+            self.assertEqual(
+                translation["options"]["step"]["group_actions"]["data_description"][
+                    "alarm_arming_actions"
+                ],
+                labels["arming_description"],
             )
 
     def test_switch_translations_use_consistent_terminology(self) -> None:
@@ -1593,8 +1709,8 @@ class ConfigFlowSchemaTests(unittest.TestCase):
         expected_alarm_panel_proxy_names = (
             "Alarm control panel",
             "Alarm control panel",
-            "Panel de control de alarmas",
-            "Panell de control d’alarmes",
+            "Panel de control de alarma",
+            "Panell de control d’alarma",
         )
         for translation, expected_name in zip(
             translations, expected_alarm_panel_proxy_names
