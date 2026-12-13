@@ -698,7 +698,15 @@ class ApplianceRuntime:
         async_delete_issue(
             self.hass, DOMAIN, self._legacy_input_issue_id(entity_id)
         )
-        unavailable = state is None or state.state in ("unknown", "unavailable")
+        state_value = state.state if state is not None else None
+        media_player_unknown = (
+            state_value == "unknown"
+            and self._configured_inputs.get(CONF_MEDIA_PLAYER_ENTITY)
+            == entity_id
+        )
+        unavailable = state_value is None or state_value == "unavailable" or (
+            state_value == "unknown" and not media_player_unknown
+        )
         issue_id = self._input_issue_id(entity_id)
         if unavailable:
             if not self._startup_complete:

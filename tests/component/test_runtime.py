@@ -6281,6 +6281,41 @@ async def test_unavailable_input_creates_and_resolves_repair_issue(
 
 
 @pytest.mark.asyncio
+async def test_unknown_media_player_does_not_create_repair_issue(hass):
+    config = {
+        CONF_APPLIANCE_TYPE: "screen_media_player",
+        CONF_MEDIA_PLAYER_ENTITY: "media_player.ir_controlled_screen",
+        "name": "IR-controlled screen",
+    }
+    hass.states.async_set(config[CONF_MEDIA_PLAYER_ENTITY], "unknown")
+    entry = MockConfigEntry(domain=DOMAIN, data=config)
+    entry.add_to_hass(hass)
+    runtime = ApplianceRuntime(hass, entry, config)
+    await runtime.async_setup()
+
+    issue_registry = async_get_issue_registry(hass)
+    issue_id = f"input_unavailable_{config[CONF_MEDIA_PLAYER_ENTITY]}"
+    assert issue_registry.async_get_issue(DOMAIN, issue_id) is None
+
+    hass.states.async_set(config[CONF_MEDIA_PLAYER_ENTITY], "unavailable")
+    await hass.async_block_till_done()
+    assert issue_registry.async_get_issue(DOMAIN, issue_id) is not None
+
+    hass.states.async_set(config[CONF_MEDIA_PLAYER_ENTITY], "unknown")
+    await hass.async_block_till_done()
+    assert issue_registry.async_get_issue(DOMAIN, issue_id) is None
+
+    hass.states.async_remove(config[CONF_MEDIA_PLAYER_ENTITY])
+    await hass.async_block_till_done()
+    assert issue_registry.async_get_issue(DOMAIN, issue_id) is not None
+
+    hass.states.async_set(config[CONF_MEDIA_PLAYER_ENTITY], "unknown")
+    await hass.async_block_till_done()
+    assert issue_registry.async_get_issue(DOMAIN, issue_id) is None
+    await runtime.async_unload()
+
+
+@pytest.mark.asyncio
 async def test_unavailable_input_during_startup_waits_until_homeassistant_started(
     hass, config
 ):

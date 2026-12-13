@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+## v0.9.81 - 2026-12-13
+
+### Fixed
+
+- Do not raise a Repairs warning for an `unknown` media-player source, which can be expected for IR-controlled devices without state feedback. Missing or `unavailable` media-player entities still raise a warning.
+
+### Tests
+
+- Verify unknown media-player states clear or avoid Repairs issues, while unavailable and missing sources still raise them.
+
 ## v0.9.80 - 2026-12-09
 
 ### Changed

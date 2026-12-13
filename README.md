@@ -12,7 +12,7 @@
 
 **Turn a non-smart appliance into a Home Assistant device.** Home Activity Manager groups its existing entities, such as a smart plug's power sensor and a door contact, under one dedicated device in Home Assistant. The appliance stays physically unchanged, while its activity, controls, reminders, and alarms are managed together. No cloud service, credentials, external helpers, or automations are needed. Its extensible profiles cover climate control, large appliances (laundry and refrigeration), animal care, deliveries, electronics, openings, and sun protection.
 
-**Last updated:** 2026-12-09
+**Last updated:** 2026-12-13
 
 ## Installation
 
@@ -183,7 +183,7 @@ Aquarium profiles use either a required switch or a required power sensor as the
 
 ### Electronics
 
-Screens and AV equipment can use either a required switch or a required media-player entity. Consoles and computers (including PCs and NAS devices, shown as **Ordinador** in Catalan) use a required switch. Switch mode follows `on`/`off`; media-player mode treats `off` as inactive and any other available state as active. `unknown` and `unavailable` preserve the current activity state. Optional power and cumulative-energy sensors provide readings only and never override the selected activity source. Media-player proxies mirror standard state and supported features and forward supported controls.
+Screens and AV equipment can use either a required switch or a required media-player entity. Consoles and computers (including PCs and NAS devices, shown as **Ordinador** in Catalan) use a required switch. Switch mode follows `on`/`off`; media-player mode treats `off` as inactive and any other available state as active. `unknown` and `unavailable` preserve the current activity state. An `unknown` media-player state does not raise a Repairs warning because it can be expected for an IR-controlled device without state feedback; a missing or `unavailable` entity still raises a warning. Optional power and cumulative-energy sensors provide readings only and never override the selected activity source. Media-player proxies mirror standard state and supported features and forward supported controls.
 
 ### Openings
 
@@ -210,7 +210,7 @@ HAM-created binary state entities use Home Assistant's `door` device class for d
 - Running state is exposed when a profile can infer activity. Opening and contact-only sun-protection profiles expose position instead; cycle-based profiles expose last-cycle duration.
 - Power and energy can be monitored independently of activity detection where supported. Energy uses a selected cumulative sensor or is calculated from power.
 - Cycle-capable devices with configured power or cumulative energy also expose **Energy consumed in the last cycle**. It is unknown until a measured cycle completes and retains that completed value while the next cycle runs. A selected cumulative sensor takes precedence and its start-to-finish difference is used; otherwise, power is integrated during confirmed activity. This result is independent of total energy and its reset button. An unavailable or reset cumulative source does not fall back to power.
-- One Repairs issue is raised per configured input entity when it is missing or unavailable, even if multiple appliances share that entity. Startup availability is checked after Home Assistant finishes starting, avoiding transient issues while source integrations are still loading. The issue clears when the input recovers.
+- One Repairs issue is raised per configured input entity when it is missing or unavailable, even if multiple appliances share that entity. An `unknown` media-player source is exempt because that can be normal for IR-controlled devices without state feedback. Startup availability is checked after Home Assistant finishes starting, avoiding transient issues while source integrations are still loading. The issue clears when the input recovers or the media-player state becomes `unknown`.
 - Compatible profiles can configure an immediate switch-off alarm with its own repeat interval and count. It pauses while the switch state is unavailable and rearms when switched on.
 
 ### Group actions
