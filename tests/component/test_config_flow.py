@@ -196,12 +196,14 @@ async def test_add_appliance_through_four_config_flow_steps(
     entry = result["result"]
     options_result = await hass.config_entries.options.async_init(entry.entry_id)
     options_flow_id = options_result["flow_id"]
-    actions = next(
-        value
-        for marker, value in options_result["data_schema"].schema.items()
-        if marker.schema == "appliance_action"
-    )
-    assert actions.config["options"] == ["add", "group_actions", "edit", "remove"]
+    assert options_result["type"] is FlowResultType.MENU
+    assert options_result["menu_options"] == [
+        "add_appliance",
+        "group_actions",
+        "edit",
+        "remove",
+    ]
+    assert options_result["sort"] is True
 
 
 @pytest.mark.asyncio
@@ -517,7 +519,7 @@ async def test_options_flow_adds_appliance_with_registered_mode_step(
     result = await hass.config_entries.options.async_init(entry.entry_id)
     flow_id = result["flow_id"]
     result = await hass.config_entries.options.async_configure(
-        flow_id, {"appliance_action": "add"}
+        flow_id, {"next_step_id": "add_appliance"}
     )
     result = await hass.config_entries.options.async_configure(
         flow_id, {"name": f"New {appliance_class}"}
@@ -551,7 +553,7 @@ async def test_options_flow_sorts_add_appliance_choices_in_active_language(
     result = await hass.config_entries.options.async_init(entry.entry_id)
     flow_id = result["flow_id"]
     result = await hass.config_entries.options.async_configure(
-        flow_id, {"appliance_action": "add"}
+        flow_id, {"next_step_id": "add_appliance"}
     )
     result = await hass.config_entries.options.async_configure(
         flow_id, {"name": "New appliance"}
@@ -622,7 +624,7 @@ async def test_options_flow_adds_mailbox_to_loaded_group_device_registry(
     result = await hass.config_entries.options.async_init(entry.entry_id)
     flow_id = result["flow_id"]
     result = await hass.config_entries.options.async_configure(
-        flow_id, {"appliance_action": "add"}
+        flow_id, {"next_step_id": "add_appliance"}
     )
     add_appliance_input = {"name": "New mailbox"}
     if new_area is not None:
@@ -1350,13 +1352,11 @@ async def test_every_profile_supports_config_entry_crud(
     assert entry in hass.config_entries.async_entries(DOMAIN)
 
     options_result = await hass.config_entries.options.async_init(entry.entry_id)
-    assert "appliance_action" in {
-        marker.schema for marker in options_result["data_schema"].schema
-    }
+    assert options_result["type"] is FlowResultType.MENU
     options_flow_id = options_result["flow_id"]
     result = await hass.config_entries.options.async_configure(
         options_flow_id,
-        {"appliance_action": "edit"},
+        {"next_step_id": "edit"},
     )
     assert result["step_id"] == "select_appliance"
     result = await hass.config_entries.options.async_configure(
@@ -1578,7 +1578,7 @@ async def test_options_flow_removes_one_appliance_and_preserves_group_members(
     result = await hass.config_entries.options.async_init(entry.entry_id)
     flow_id = result["flow_id"]
     result = await hass.config_entries.options.async_configure(
-        flow_id, {"appliance_action": "remove"}
+        flow_id, {"next_step_id": "remove"}
     )
     assert result["step_id"] == "select_appliance"
     result = await hass.config_entries.options.async_configure(
@@ -1674,7 +1674,7 @@ async def test_removing_appliance_cleans_proxy_for_unregistered_power_source(
     result = await hass.config_entries.options.async_init(entry.entry_id)
     flow_id = result["flow_id"]
     result = await hass.config_entries.options.async_configure(
-        flow_id, {"appliance_action": "remove"}
+        flow_id, {"next_step_id": "remove"}
     )
     assert result["step_id"] == "select_appliance"
     result = await hass.config_entries.options.async_configure(
@@ -1732,7 +1732,7 @@ async def test_removing_last_appliance_requires_confirmation(
     result = await hass.config_entries.options.async_init(entry.entry_id)
     flow_id = result["flow_id"]
     result = await hass.config_entries.options.async_configure(
-        flow_id, {"appliance_action": "remove"}
+        flow_id, {"next_step_id": "remove"}
     )
     result = await hass.config_entries.options.async_configure(
         flow_id, {"appliance_id": "only-window"}

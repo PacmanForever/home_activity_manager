@@ -160,11 +160,16 @@
         "title": "Gestionar dispositivos",
         "description": "Añade, edita o elimina un aparato, o configura acciones compartidas para esta agrupación.",
         "data": {
-          "appliance_action": "Acción",
           "name": "Nombre que se mostrará para este dispositivo",
           "appliance_group": "Agrupación de dispositivos",
           "appliance_class": "Clase de dispositivo",
           "activity_mode": "Modalidad de detección de actividad"
+        },
+        "menu_options": {
+          "add_appliance": "Añadir un dispositivo",
+          "group_actions": "Configurar acciones de la agrupación",
+          "edit": "Editar un dispositivo",
+          "remove": "Eliminar un dispositivo"
         },
         "data_description": {"activity_mode": "Solo este sensor determina la actividad del dispositivo."}
       },
@@ -313,7 +318,6 @@
     }
   },
   "selector": {
-    "appliance_action": {"options": {"edit": "Editar dispositivo", "remove": "Eliminar dispositivo", "group_actions": "Configurar acciones de la agrupación", "add": "Añadir un dispositivo"}},
     "appliance_group": {"options": {"climate": "Climatización", "large_appliances": "Grandes electrodomésticos", "animal_care": "Cuidado de animales", "openings": "Aberturas", "sun_protection": "Protección solar", "deliveries": "Entregas", "electronics": "Electrónica", "small_appliances": "Pequeños electrodomésticos", "security": "Seguridad"}},
     "appliance_class": {"options": {"air_conditioner": "Aire acondicionado", "fan": "Ventilador", "thermostat": "Termostato", "washer": "Lavadora", "dryer": "Secadora", "dishwasher": "Lavavajillas", "door": "Puerta", "sliding_door": "Corredero", "window": "Ventana", "access": "Acceso (garaje, tienda, almacén, etc.)", "blind": "Persiana", "awning": "Toldo", "mailbox": "Buzón", "refrigerator": "Frigorífico", "freezer": "Congelador", "aquarium": "Acuario", "opening": "Apertura", "sun_protection": "Protección solar", "screen": "Pantalla", "av_equipment": "Equipo audiovisual", "console": "Consola", "computer": "Ordenador", "generic": "Electrodoméstico genérico", "robot_vacuum": "Robot aspirador", "alarm_system": "Sistema de alarma"}},
     "appliance_category": {

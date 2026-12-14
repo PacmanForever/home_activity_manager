@@ -1417,31 +1417,15 @@ class ApplianceCycleMonitorOptionsFlow(OptionsFlow):
     ) -> dict[str, Any]:
         records = self.config_entry.data.get("appliances")
         if isinstance(records, list):
-            if user_input is not None:
-                self._appliance_action = user_input["appliance_action"]
-                if self._appliance_action == "group_actions":
-                    return await self.async_step_group_actions()
-                if self._appliance_action == "add":
-                    self._draft = {}
-                    self._saved = {}
-                    self._appliance_id = uuid4().hex
-                    return await self.async_step_add_appliance()
-                return await self.async_step_select_appliance()
-
-            return self.async_show_form(
+            return self.async_show_menu(
                 step_id="init",
-                data_schema=vol.Schema(
-                    {
-                        vol.Required("appliance_action"): selector.SelectSelector(
-                            selector.SelectSelectorConfig(
-                                options=["add", "group_actions", "edit", "remove"],
-                                mode=selector.SelectSelectorMode.DROPDOWN,
-                                translation_key="appliance_action",
-                            )
-                        )
-                    }
-                ),
-                last_step=False,
+                menu_options=[
+                    "add_appliance",
+                    "group_actions",
+                    "edit",
+                    "remove",
+                ],
+                sort=True,
             )
 
         if not self._saved:
@@ -1528,10 +1512,26 @@ class ApplianceCycleMonitorOptionsFlow(OptionsFlow):
             self._draft[CONF_NAME] = user_input[CONF_NAME].strip()
             self._appliance_area_id = user_input.get("area_id")
             return await self.async_step_appliance_class()
+        self._appliance_action = "add"
+        self._draft = {}
+        self._saved = {}
+        self._appliance_id = uuid4().hex
         return self.async_show_form(
             step_id="add_appliance",
             data_schema=_add_appliance_identity_schema(appliance_group),
         )
+
+    async def async_step_edit(
+        self, user_input: dict[str, Any] | None = None
+    ) -> dict[str, Any]:
+        self._appliance_action = "edit"
+        return await self.async_step_select_appliance()
+
+    async def async_step_remove(
+        self, user_input: dict[str, Any] | None = None
+    ) -> dict[str, Any]:
+        self._appliance_action = "remove"
+        return await self.async_step_select_appliance()
 
     @staticmethod
     def _category_appliance_name(record: dict[str, Any], language: str) -> str:

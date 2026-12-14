@@ -1461,7 +1461,7 @@ async def test_category_entry_groups_appliances_without_parent_device(
 
     options_result = await hass.config_entries.options.async_init(entry.entry_id)
     result = await hass.config_entries.options.async_configure(
-        options_result["flow_id"], {"appliance_action": "group_actions"}
+        options_result["flow_id"], {"next_step_id": "group_actions"}
     )
     assert result["step_id"] == "group_actions"
     result = await hass.config_entries.options.async_configure(
@@ -1479,7 +1479,7 @@ async def test_category_entry_groups_appliances_without_parent_device(
 
     options_result = await hass.config_entries.options.async_init(entry.entry_id)
     result = await hass.config_entries.options.async_configure(
-        options_result["flow_id"], {"appliance_action": "remove"}
+        options_result["flow_id"], {"next_step_id": "remove"}
     )
     result = await hass.config_entries.options.async_configure(
         result["flow_id"], {"appliance_id": "washer_two"}
@@ -1508,7 +1508,7 @@ async def test_category_entry_groups_appliances_without_parent_device(
 
     options_result = await hass.config_entries.options.async_init(entry.entry_id)
     result = await hass.config_entries.options.async_configure(
-        options_result["flow_id"], {"appliance_action": "remove"}
+        options_result["flow_id"], {"next_step_id": "remove"}
     )
     result = await hass.config_entries.options.async_configure(
         result["flow_id"], {"appliance_id": "washer_one"}

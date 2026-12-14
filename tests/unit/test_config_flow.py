@@ -1987,17 +1987,14 @@ class ConfigFlowSchemaTests(unittest.TestCase):
         )
         for path in paths:
             translation = json.loads(path.read_text(encoding="utf-8"))
-            self.assertIn(
-                "group_actions",
-                translation["selector"]["appliance_action"]["options"],
+            action_options = translation["options"]["step"]["init"]["menu_options"]
+            self.assertEqual(
+                set(action_options),
+                {"add_appliance", "group_actions", "edit", "remove"},
             )
-            self.assertIn(
-                "add", translation["selector"]["appliance_action"]["options"]
-            )
-            action_options = translation["selector"]["appliance_action"]["options"]
             ordered_actions = [
                 action_options[key]
-                for key in ("add", "group_actions", "edit", "remove")
+                for key in ("add_appliance", "group_actions", "edit", "remove")
             ]
             self.assertEqual(ordered_actions, sorted(ordered_actions, key=str.casefold))
             hierarchy_help = translation["config"]["step"]["user"]["description"]
@@ -2358,9 +2355,17 @@ async def test_options_flow_adds_appliance_to_current_group(monkeypatch):
         )
     )
     flow.async_show_form = lambda **result: result
+    flow.async_show_menu = lambda **result: result
     flow.async_create_entry = lambda **result: result
 
-    result = await flow.async_step_init({"appliance_action": "add"})
+    result = await flow.async_step_init()
+    assert result["menu_options"] == [
+        "add_appliance",
+        "group_actions",
+        "edit",
+        "remove",
+    ]
+    result = await flow.async_step_add_appliance()
     assert result["step_id"] == "add_appliance"
     group_form = next(
         field

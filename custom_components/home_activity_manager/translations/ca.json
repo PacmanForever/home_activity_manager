@@ -160,11 +160,16 @@
         "title": "Gestiona els dispositius",
         "description": "Afegeix, edita o elimina un aparell, o configura accions compartides per l’agrupació.",
         "data": {
-          "appliance_action": "Acció",
           "name": "Nom que es mostrarà per a aquest dispositiu",
           "appliance_group": "Agrupació de dispositius",
           "appliance_class": "Classe de dispositiu",
           "activity_mode": "Modalitat de detecció d'activitat"
+        },
+        "menu_options": {
+          "add_appliance": "Afegeix un dispositiu",
+          "group_actions": "Configura les accions de l’agrupació",
+          "edit": "Edita un dispositiu",
+          "remove": "Elimina un dispositiu"
         },
         "data_description": {"activity_mode": "Només aquest sensor determina l'activitat de l'dispositiu."}
       },
@@ -313,7 +318,6 @@
     }
   },
   "selector": {
-    "appliance_action": {"options": {"edit": "Edita un dispositiu", "remove": "Elimina un dispositiu", "group_actions": "Configura les accions de l’agrupació", "add": "Afegeix un dispositiu"}},
     "appliance_group": {"options": {"climate": "Climatització", "large_appliances": "Grans electrodomèstics", "animal_care": "Cura d’animals", "openings": "Tancaments", "sun_protection": "Protecció solar", "deliveries": "Lliuraments", "electronics": "Electrònica", "small_appliances": "Petits electrodomèstics", "security": "Seguretat"}},
     "appliance_class": {"options": {"air_conditioner": "Aire condicionat", "fan": "Ventilador", "thermostat": "Termòstat", "washer": "Rentadora", "dryer": "Assecadora", "dishwasher": "Rentaplats", "door": "Porta", "sliding_door": "Corredís", "window": "Finestra", "access": "Accés (garatge, botiga, magatzem, etc.)", "blind": "Persiana", "awning": "Tendal", "mailbox": "Bústia", "refrigerator": "Nevera", "freezer": "Congelador", "aquarium": "Aquari", "opening": "Obertura", "sun_protection": "Protecció solar", "screen": "Pantalla", "av_equipment": "Equip audiovisual", "console": "Consola", "computer": "Ordinador", "generic": "Electrodomèstic genèric", "robot_vacuum": "Robot aspirador", "alarm_system": "Sistema d’alarma"}},
     "appliance_category": {

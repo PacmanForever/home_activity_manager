@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+## v0.9.85 - 2026-12-14
+
+### Changed
+
+- Replace the device-management operation dropdown with a directly visible, alphabetically sorted options menu.
+
+### Tests
+
+- Verify the options menu and its add, edit, remove, and group-action routes.
+
 ## v0.9.84 - 2026-12-14
 
 ### Changed
