@@ -1,8 +1,8 @@
 # Home Activity Manager
 
 [![Version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FPacmanForever%2Fhome_activity_manager%2Fmain%2Fcustom_components%2Fhome_activity_manager%2Fmanifest.json&query=%24.version&prefix=v&label=version)](https://github.com/PacmanForever/home_activity_manager/releases)
-[![Unit Tests](https://github.com/PacmanForever/home_activity_manager/actions/workflows/tests.yml/badge.svg?branch=main&job=unit&label=Unit%20Tests)](https://github.com/PacmanForever/home_activity_manager/actions/workflows/tests.yml)
-[![Component Tests](https://github.com/PacmanForever/home_activity_manager/actions/workflows/tests.yml/badge.svg?branch=main&job=component&label=Component%20Tests)](https://github.com/PacmanForever/home_activity_manager/actions/workflows/tests.yml)
+[![Unit Tests](https://img.shields.io/github/actions/workflow/status/PacmanForever/home_activity_manager/tests.yml?branch=main&job=Unit%20tests&label=Unit%20Tests)](https://github.com/PacmanForever/home_activity_manager/actions/workflows/tests.yml)
+[![Component Tests](https://img.shields.io/github/actions/workflow/status/PacmanForever/home_activity_manager/tests.yml?branch=main&job=Component%20tests&label=Component%20Tests)](https://github.com/PacmanForever/home_activity_manager/actions/workflows/tests.yml)
 [![HACS Validation Tests](https://github.com/PacmanForever/home_activity_manager/actions/workflows/hacs.yml/badge.svg?branch=main)](https://github.com/PacmanForever/home_activity_manager/actions/workflows/hacs.yml)
 [![HA Validation Tests](https://github.com/PacmanForever/home_activity_manager/actions/workflows/hassfest.yml/badge.svg?branch=main)](https://github.com/PacmanForever/home_activity_manager/actions/workflows/hassfest.yml)
 [![License](https://img.shields.io/github/license/PacmanForever/home_activity_manager?label=GPLv3)](LICENSE)
