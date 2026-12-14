@@ -158,7 +158,6 @@
     "step": {
       "init": {
         "title": "Manage devices",
-        "description": "Add, edit, or remove an appliance, or configure actions shared by this group.",
         "data": {
           "name": "Name shown for this device",
           "appliance_group": "Device group",

@@ -158,7 +158,6 @@
     "step": {
       "init": {
         "title": "Gestionar dispositivos",
-        "description": "Añade, edita o elimina un aparato, o configura acciones compartidas para esta agrupación.",
         "data": {
           "name": "Nombre que se mostrará para este dispositivo",
           "appliance_group": "Agrupación de dispositivos",

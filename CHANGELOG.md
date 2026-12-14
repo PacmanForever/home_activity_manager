@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+## v0.9.86 - 2026-12-14
+
+### Changed
+
+- Remove the redundant description from the device-management options menu.
+
+### Tests
+
+- Verify the options menu has no redundant description in every supported language.
+
 ## v0.9.85 - 2026-12-14
 
 ### Changed

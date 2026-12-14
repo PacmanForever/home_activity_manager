@@ -158,7 +158,6 @@
     "step": {
       "init": {
         "title": "Gestiona els dispositius",
-        "description": "Afegeix, edita o elimina un aparell, o configura accions compartides per l’agrupació.",
         "data": {
           "name": "Nom que es mostrarà per a aquest dispositiu",
           "appliance_group": "Agrupació de dispositius",

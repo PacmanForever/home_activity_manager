@@ -1987,6 +1987,7 @@ class ConfigFlowSchemaTests(unittest.TestCase):
         )
         for path in paths:
             translation = json.loads(path.read_text(encoding="utf-8"))
+            self.assertNotIn("description", translation["options"]["step"]["init"])
             action_options = translation["options"]["step"]["init"]["menu_options"]
             self.assertEqual(
                 set(action_options),
