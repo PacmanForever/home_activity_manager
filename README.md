@@ -153,6 +153,22 @@ The entity IDs below are examples; select entities from your own Home Assistant 
 | Security | Alarm system: switch | `switch.home_alarm` | `on` means armed and starts the armed period; `off` disarms and ends it. No power or energy readings are used. |
 | Security | Alarm system: alarm control panel | `alarm_control_panel.home_alarm` | `armed_*` states start or continue the period; `triggered` keeps it active; `disarmed` ends it. Transitional and unavailable states do not force a transition. |
 
+### Example: washer setup
+
+These screenshots show one representative washer profile, not every appliance type. The selected entities and readings are synthetic demo data from an isolated Home Assistant instance.
+
+**Selected input entities:** power is required; the door and cumulative-energy sensors are optional.
+
+![Washer input sensors selected in the configuration flow](./docs/images/setup-sensors.png)
+
+**Cycle parameters:** the defaults start activity above 4 W for 15 seconds and finish it below 1 W for 60 seconds.
+
+![Washer power thresholds and confirmation times](./docs/images/setup-parameters.png)
+
+**Managed device:** Home Activity Manager brings the readings, running state, and controls together on the washer device.
+
+![Washer device page with synthetic readings and controls](./docs/images/washer-device.png)
+
 ### Climate control
 
 - **Air conditioner:** choose contact-sensor, power-based, or climate-entity activity detection. Contact mode requires its binary sensor; power mode uses configurable thresholds and confirmation times. Climate mode requires an existing climate entity, and HAM creates its own climate entity on the managed device without changing the source or its device association. It follows `off` versus any active mode regardless of `hvac_action`.
