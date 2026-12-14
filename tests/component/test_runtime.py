@@ -4976,10 +4976,10 @@ async def test_domain_proxies_mirror_source_features_and_forward_actions(
             "source_list": ["HDMI 1", "HDMI 2", 3],
             "shuffle": True,
             "repeat": "all",
-            "supported_features": int(
-                MediaPlayerEntityFeature.PLAY
-                | MediaPlayerEntityFeature.VOLUME_SET
-                | MediaPlayerEntityFeature.SELECT_SOURCE
+            "supported_features": float(
+                int(MediaPlayerEntityFeature.PLAY)
+                | int(MediaPlayerEntityFeature.VOLUME_SET)
+                | int(MediaPlayerEntityFeature.SELECT_SOURCE)
             ),
         },
     )
@@ -5237,7 +5237,9 @@ async def test_fan_and_vacuum_proxies_mirror_and_forward_controls(hass, monkeypa
             "preset_modes": ["quiet", "turbo", 1],
             "speed_count": 20,
             "oscillating": True,
-            "supported_features": int(FanEntityFeature.SET_SPEED),
+            "supported_features": float(
+                int(FanEntityFeature.SET_SPEED) | int(FanEntityFeature.OSCILLATE)
+            ),
         },
     )
     hass.states.async_set(
@@ -5247,8 +5249,8 @@ async def test_fan_and_vacuum_proxies_mirror_and_forward_controls(hass, monkeypa
             "battery_level": 82,
             "fan_speed": "turbo",
             "fan_speed_list": ["quiet", "turbo", 1],
-            "supported_features": int(
-                VacuumEntityFeature.START | VacuumEntityFeature.PAUSE
+            "supported_features": float(
+                int(VacuumEntityFeature.START) | int(VacuumEntityFeature.PAUSE)
             ),
         },
     )
@@ -5276,7 +5278,9 @@ async def test_fan_and_vacuum_proxies_mirror_and_forward_controls(hass, monkeypa
     assert fan.oscillating is True
     assert fan.preset_mode == "quiet"
     assert fan.preset_modes == ["quiet", "turbo"]
-    assert fan.supported_features == FanEntityFeature.SET_SPEED
+    assert fan.supported_features == (
+        FanEntityFeature.SET_SPEED | FanEntityFeature.OSCILLATE
+    )
     assert fan.extra_state_attributes["source_entity"] == fan_entity_id
     assert vacuum.activity == VacuumActivity.CLEANING
     assert vacuum.battery_level == 82

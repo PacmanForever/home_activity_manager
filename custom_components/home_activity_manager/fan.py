@@ -65,7 +65,7 @@ class ApplianceFanProxy(EntityProxyMixin, FanEntity):
 
     @property
     def supported_features(self) -> FanEntityFeature:
-        return FanEntityFeature(self._number("supported_features") or 0)
+        return FanEntityFeature(int(self._number("supported_features") or 0))
 
     @property
     def percentage(self) -> int | None:

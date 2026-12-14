@@ -65,7 +65,7 @@ class ApplianceVacuumProxy(EntityProxyMixin, StateVacuumEntity):
 
     @property
     def supported_features(self) -> VacuumEntityFeature:
-        return VacuumEntityFeature(self._number("supported_features") or 0)
+        return VacuumEntityFeature(int(self._number("supported_features") or 0))
 
     @property
     def battery_level(self) -> int | None:

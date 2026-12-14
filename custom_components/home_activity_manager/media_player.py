@@ -82,7 +82,7 @@ class ApplianceMediaPlayerProxy(EntityProxyMixin, MediaPlayerEntity):
 
     @property
     def supported_features(self) -> MediaPlayerEntityFeature:
-        return MediaPlayerEntityFeature(self._number("supported_features") or 0)
+        return MediaPlayerEntityFeature(int(self._number("supported_features") or 0))
 
     @property
     def device_class(self) -> str | None:

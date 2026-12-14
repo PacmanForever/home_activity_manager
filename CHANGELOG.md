@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+## v0.9.84 - 2026-12-14
+
+### Changed
+
+- Use singular alarm control panel labels in the alarm-system profile translations.
+- Give unit, component, and combined coverage GitHub Actions jobs distinct names.
+
+### Fixed
+
+- Convert floating-point supported-feature values to integers before creating fan, media-player, and vacuum feature flags.
+
+### Tests
+
+- Verify singular alarm control panel labels across supported languages.
+- Verify proxy feature flags are handled when source attributes are floating-point values.
+
 ## v0.9.83 - 2026-12-13
 
 ### Changed
